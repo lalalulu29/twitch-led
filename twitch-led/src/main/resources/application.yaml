@@ -1,3 +1,19 @@
 spring:
+
   application:
     name: twitch-led
+
+  datasource:
+    url: jdbc:postgresql://${DB_URL}
+    username: ${DB_LOGIN}
+    password: ${DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+
+server:
+  port: 8080
+
+twitch:
+  client-id: ${TWITCH_CLIENT_ID}
+  client-secret: ${TWITCH_SECRET}
+  refresh-token: ${TWITCH_REFRESH_TOKEN}
+  canal-name: ${TWITCH_CANAL_NAME}
