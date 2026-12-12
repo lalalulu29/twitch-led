@@ -3,12 +3,12 @@ spring:
     name: twitch-led
   ai:
     ollama:
-      base-url: ${OLLAMA_BASE_URL}
+      base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
       chat:
-        model: ${OLLAMA_MODEL}
+        model: ${OLLAMA_MODEL:qwen3.5:9b}
 
   datasource:
-    url: jdbc:postgresql://${DB_URL}
+    url: jdbc:postgresql://${DB_URL:localhost:5432/twitch_led}
     username: ${DB_LOGIN}
     password: ${DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
@@ -23,13 +23,13 @@ logging:
 management:
   endpoint:
     health:
+      # The service is meant for a home network; health details include the Ollama model status
       show-details: always
-
 
 twitch:
   client-id: ${TWITCH_CLIENT_ID}
   access-token: ${TWITCH_ACCESS_TOKEN}
-  refresh-token: ${TWITCH_REFRESH_TOKEN}
+  refresh-token: ${TWITCH_REFRESH_TOKEN:}
   channel-name: ${TWITCH_CHANNEL_NAME}
 
 telegram:
@@ -39,4 +39,5 @@ telegram:
   channel-id: ${TELEGRAM_CHANNEL_ID}
 
 schedule:
-  cron: ${SCHEDULE_CRON}
+  # How often to check whether a call to subscribe is due (Spring cron: sec min hour day month weekday)
+  cron: ${SCHEDULE_CRON:0 */1 * * * *}
