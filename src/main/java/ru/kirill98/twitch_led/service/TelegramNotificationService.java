@@ -10,11 +10,17 @@ import ru.kirill98.twitch_led.manager.TelegramSender;
 
 import java.text.MessageFormat;
 import java.util.List;
+import java.util.Objects;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @Slf4j
 public class TelegramNotificationService {
+    private static final String TWITCH_URL = "https://www.twitch.tv/";
+    private static final String STREAM_URL_PLACEHOLDER = "STREAM_URL";
+
     private final TwitchConfiguration twitchConfiguration;
     private final AiService aiService;
     private final IgdbService igdbService;
@@ -70,8 +76,8 @@ public class TelegramNotificationService {
                 streamInvitationUserTemplate,
                 title,
                 gameInfo.getName(),
-                gameInfo.getGenres(),
-                gameInfo.getThemes(),
+                joinNames(gameInfo.getGenres(), IgdbGenre::getName),
+                joinNames(gameInfo.getThemes(), IgdbTheme::getName),
                 gameInfo.getSummary(),
                 angles.get(ThreadLocalRandom.current().nextInt(angles.size()))
         );
@@ -92,21 +98,34 @@ public class TelegramNotificationService {
                 === NOTES ===
                 {0}
                 === END ===
-                Stream URL: https://www.twitch.tv/{1}"
+                Stream URL: https://www.twitch.tv/{1}
                 Write the announcement now.
                 """;
+        String streamUrl = TWITCH_URL + twitchConfiguration.getCanalName();
         String announceMessageFromAi =
                 aiService.generateStreamAnnounce(MessageFormat.format(announceGenerateUserTemplate, announceMessage,
-                        twitchConfiguration.getCanalName()));
+                        twitchConfiguration.getCanalName()))
+                        // the prompt asks the model to leave this placeholder in the link
+                        .replace(STREAM_URL_PLACEHOLDER, streamUrl);
 
         String readyToSendToTelegramStreamAnnouncementTemplate = """
                 {0}
-                \n
+
                 👉 https://www.twitch.tv/{1}
                 """;
 
         return MessageFormat.format(readyToSendToTelegramStreamAnnouncementTemplate,
                 announceMessageFromAi,
                 twitchConfiguration.getCanalName());
+    }
+
+    private static <T> String joinNames(List<T> items, Function<T, String> nameExtractor) {
+        if (items == null || items.isEmpty()) {
+            return "";
+        }
+        return items.stream()
+                .map(nameExtractor)
+                .filter(Objects::nonNull)
+                .collect(Collectors.joining(", "));
     }
 }
