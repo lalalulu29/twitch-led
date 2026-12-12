@@ -32,11 +32,6 @@ twitch:
   refresh-token: ${TWITCH_REFRESH_TOKEN}
   canal-name: ${TWITCH_CANAL_NAME}
 
-minio:
-  endpoint: ${MINIO_ENDPOINT}
-  login: ${MINIO_LOGIN}
-  password: ${MINIO_PASSWORD}
-
 telegram:
   token: ${TELEGRAM_TOKEN}
   username: ${TELEGRAM_USERNAME}
