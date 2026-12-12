@@ -12,7 +12,7 @@ import com.github.twitch4j.eventsub.socket.events.EventSocketSubscriptionSuccess
 import com.github.twitch4j.eventsub.subscriptions.SubscriptionTypes;
 import com.github.twitch4j.helix.domain.Stream;
 import com.github.twitch4j.helix.domain.StreamList;
-import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import ru.kirill98.twitch_led.configuration.TwitchConfiguration;
@@ -47,8 +47,11 @@ public class TwitchBotManager {
         this.rewardService = rewardService;
     }
 
-    @PostConstruct
-    private void configureTwitchBot() {
+    /**
+     * Connects to Twitch and subscribes to channel events. Called once on application
+     * startup by an ApplicationRunner, not while the bean is being created.
+     */
+    public void start() {
         String channelName = twitchConfiguration.getChannelName();
         OAuth2Credential credential = new OAuth2Credential(
                 "twitch",
@@ -58,13 +61,9 @@ public class TwitchBotManager {
         twitchClient = TwitchClientBuilder.builder()
                 .withClientId(twitchConfiguration.getClientId())
                 .withDefaultAuthToken(credential)
-                .withChatAccount(credential)
-                .withEnableChat(true)
                 .withEnableHelix(true)
                 .withEnableEventSocket(true)
                 .build();
-
-        twitchClient.getChat().joinChannel(channelName);
 
         String broadcasterUserId = twitchClient.getHelix()
                 .getUsers(credential.getAccessToken(), null, List.of(channelName))
@@ -89,13 +88,20 @@ public class TwitchBotManager {
         );
         twitchClient.getEventSocket().connect();
 
-        twitchClient.getClientHelper().enableStreamEventListener(twitchConfiguration.getChannelName());
+        twitchClient.getClientHelper().enableStreamEventListener(channelName);
 
         channelGoLiveAction();
         channelGoOfflineAction();
         customRewardRedemptionAddAction();
 
-        streamStatusActualizer(credential.getAccessToken(), twitchConfiguration.getChannelName());
+        streamStatusActualizer(credential.getAccessToken(), channelName);
+    }
+
+    @PreDestroy
+    public void stop() {
+        if (twitchClient != null) {
+            twitchClient.close();
+        }
     }
 
     private void eventSocketSubFailureAction() {
