@@ -8,11 +8,10 @@ import org.telegram.abilitybots.api.objects.Locality;
 import org.telegram.abilitybots.api.objects.Privacy;
 import org.telegram.abilitybots.api.objects.Reply;
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage;
+import org.telegram.telegrambots.meta.api.objects.User;
 import ru.kirill98.twitch_led.configuration.TelegramConfiguration;
-import ru.kirill98.twitch_led.service.AiService;
+import ru.kirill98.twitch_led.configuration.TwitchConfiguration;
 import ru.kirill98.twitch_led.service.TelegramNotificationService;
-
-import java.text.MessageFormat;
 
 import static org.telegram.abilitybots.api.objects.ReplyFlow.ReplyFlowBuilder.STATES;
 
@@ -21,39 +20,46 @@ import static org.telegram.abilitybots.api.objects.ReplyFlow.ReplyFlowBuilder.ST
 public class TelegramManager extends AbilityBot {
 
     private final TelegramConfiguration telegramConfiguration;
+    private final TwitchConfiguration twitchConfiguration;
     private final TelegramSender telegramSender;
+    private final TelegramNotificationService telegramNotificationService;
 
     private static final Integer WAITING_FOR_ANNOUNCE_MESSAGE = 1;
     private static final Integer WAITING_FOR_ANNOUNCE_VALIDATION = 2;
 
+    private static final String PENDING_ANNOUNCES = "PENDING_ANNOUNCES";
+
     private static final String START_MESSAGE_NOTIFIER = """
-            Hello, {0}!
-            I am {1}'s Telegram notification bot.
-            If you'd like, you can visit <a href="https://www.twitch.tv/{1}">my creator's Twitch channel</a>
+            Hello, %1$s!
+            I am %2$s's Telegram notification bot.
+            If you'd like, you can visit <a href="https://www.twitch.tv/%2$s">my creator's Twitch channel</a>
             """;
 
     private static final String UNSUPPORTED_USER_NOTIFIER = """
-            Hello, {0}!
-            I am {1}'s Telegram notification bot.
+            Hello, %1$s!
+            I am %2$s's Telegram notification bot.
             Unfortunately you're not my master.
             My master doesn't allow me to communicate with strangers, sorry.
             """;
 
     private static final String ANNOUNCE_INVITE_MESSAGE = """
-            Hello, {0}!
+            Hello, %s!
             Reply to this message in the following format:
                 - Sample announcement text
                 - Name of the game you want to play
                 - Moscow time you plan to stream
             """;
 
-    private static final String REGENERATE_ANNOUNCE_AI_COMMAND = "!";
-    private final TelegramNotificationService telegramNotificationService;
+    private static final String ANNOUNCE_VALIDATION_HINT =
+            "Reply \"ok\" to publish this announcement to the channel or /cancel to discard it.";
 
     public TelegramManager(TelegramConfiguration telegramConfiguration,
-                           TelegramNotificationService telegramNotificationService, TelegramSender telegramSender) {
+                           TwitchConfiguration twitchConfiguration,
+                           TelegramNotificationService telegramNotificationService,
+                           TelegramSender telegramSender) {
         super(telegramConfiguration.getToken(), telegramConfiguration.getUsername());
         this.telegramConfiguration = telegramConfiguration;
+        this.twitchConfiguration = twitchConfiguration;
         this.telegramNotificationService = telegramNotificationService;
         this.telegramSender = telegramSender;
     }
@@ -71,8 +77,8 @@ public class TelegramManager extends AbilityBot {
                 .privacy(Privacy.PUBLIC)
                 .action(messageContext -> {
                     Long chatId = messageContext.chatId();
-                    String userName = messageContext.user().getUserName();
-                    String message = MessageFormat.format(START_MESSAGE_NOTIFIER, userName, telegramConfiguration.getUsername());
+                    String message = START_MESSAGE_NOTIFIER.formatted(
+                            displayName(messageContext.user()), twitchConfiguration.getCanalName());
 
                     silent.execute(SendMessage.builder()
                             .chatId(chatId.toString())
@@ -96,16 +102,14 @@ public class TelegramManager extends AbilityBot {
                     Long chatId = messageContext.chatId();
 
                     if (!isCreator(userId)) {
-                        String username = messageContext.user().getUserName();
-                        String unsupportedUserMessage = MessageFormat.format(UNSUPPORTED_USER_NOTIFIER, username, telegramConfiguration.getUsername());
-                        silent.send(unsupportedUserMessage, chatId);
+                        silent.send(unsupportedUserMessage(messageContext.user()), chatId);
                         return;
                     }
                     Object currentState = db.getMap(STATES).get(chatId);
 
                     if (currentState != null) {
                         db.getMap(STATES).remove(chatId);
-                        db.<Long, String>getMap("PENDING_ANNOUNCES").remove(chatId);
+                        db.<Long, String>getMap(PENDING_ANNOUNCES).remove(chatId);
                         silent.send("Your action has been canceled.", chatId);
                     } else {
                         silent.send("There is nothing to cancel.", chatId);
@@ -122,14 +126,12 @@ public class TelegramManager extends AbilityBot {
                 .privacy(Privacy.CREATOR)
                 .action(messageContext -> {
                     Long userId = messageContext.user().getId();
-                    String userName = messageContext.user().getUserName();
-                    String unsupportedUserMessage = MessageFormat.format(UNSUPPORTED_USER_NOTIFIER, userName, telegramConfiguration.getUsername());
                     Long chatId = messageContext.chatId();
                     if (!isCreator(userId)) {
-                        silent.send(unsupportedUserMessage, chatId);
+                        silent.send(unsupportedUserMessage(messageContext.user()), chatId);
                         return;
                     }
-                    String message = MessageFormat.format(ANNOUNCE_INVITE_MESSAGE, userName);
+                    String message = ANNOUNCE_INVITE_MESSAGE.formatted(displayName(messageContext.user()));
                     silent.send(message, chatId);
                     db.getMap(STATES).put(chatId, WAITING_FOR_ANNOUNCE_MESSAGE);
                 })
@@ -141,12 +143,19 @@ public class TelegramManager extends AbilityBot {
             Long chatId = upd.getMessage().getChatId();
             log.info("db state in replyToAnnounceMessage: {}", db.getMap(STATES).get(chatId));
 
-
             silent.send("LLM started generate your announce message", chatId);
-            String announceMessageFromAi = telegramNotificationService.sendMessageWithAnnouncement(upd.getMessage().getText());
+            String announceMessageFromAi;
+            try {
+                announceMessageFromAi = telegramNotificationService.sendMessageWithAnnouncement(upd.getMessage().getText());
+            } catch (RuntimeException e) {
+                log.error("Failed to generate an announcement", e);
+                silent.send("Failed to generate the announcement. Send the notes again or /cancel.", chatId);
+                return;
+            }
             silent.send(announceMessageFromAi, chatId);
+            silent.send(ANNOUNCE_VALIDATION_HINT, chatId);
             db.getMap(STATES).put(chatId, WAITING_FOR_ANNOUNCE_VALIDATION);
-            db.<Long, String>getMap("PENDING_ANNOUNCES").put(chatId, announceMessageFromAi);
+            db.<Long, String>getMap(PENDING_ANNOUNCES).put(chatId, announceMessageFromAi);
         }, upd -> upd.hasMessage()
                 && upd.getMessage().hasText()
                 && !upd.getMessage().isCommand()
@@ -160,25 +169,35 @@ public class TelegramManager extends AbilityBot {
             log.info("db state in validateAnnounceMessage: {}", db.getMap(STATES).get(chatId));
 
             log.info("Got next message: {}", message);
-            if ("ok".equalsIgnoreCase(message) || "ок".equalsIgnoreCase(message)) {
-                String pendingAnnounce = db.<Long, String>getMap("PENDING_ANNOUNCES").get(chatId);
-                telegramSender.sendToChannel(pendingAnnounce);
-                db.<Long, String>getMap("PENDING_ANNOUNCES").remove(chatId);
-                return;
-            } else if (message.startsWith(REGENERATE_ANNOUNCE_AI_COMMAND)) {
-                //FIXME: Тут мы должны заново генерировать анонсы
-                // НО!
-                // 1. Важно скормить системный промпт
-                // 2. Важно скормить Старый промпт AI
-                // 3. Важно добавить, что нужно поправить
-                // 4. Важно добавить из message , что нужно поправить
+            if (!"ok".equalsIgnoreCase(message.strip()) && !"ок".equalsIgnoreCase(message.strip())) {
+                silent.send(ANNOUNCE_VALIDATION_HINT, chatId);
                 return;
             }
-            db.getMap(STATES).remove(chatId);
 
+            String pendingAnnounce = db.<Long, String>getMap(PENDING_ANNOUNCES).remove(chatId);
+            db.getMap(STATES).remove(chatId);
+            if (pendingAnnounce == null) {
+                silent.send("There is no announcement to publish. Start again with /generateannounce.", chatId);
+                return;
+            }
+            try {
+                telegramSender.sendToChannel(pendingAnnounce);
+                silent.send("The announcement has been published.", chatId);
+            } catch (RuntimeException e) {
+                log.error("Failed to publish the announcement", e);
+                silent.send("Failed to publish the announcement. Start again with /generateannounce.", chatId);
+            }
         }, upd -> upd.hasMessage()
                 && upd.getMessage().hasText()
                 && !upd.getMessage().isCommand()
                 && WAITING_FOR_ANNOUNCE_VALIDATION.equals(db.getMap(STATES).get(upd.getMessage().getChatId())));
+    }
+
+    private String unsupportedUserMessage(User user) {
+        return UNSUPPORTED_USER_NOTIFIER.formatted(displayName(user), twitchConfiguration.getCanalName());
+    }
+
+    private static String displayName(User user) {
+        return user.getUserName() != null ? user.getUserName() : user.getFirstName();
     }
 }
