@@ -16,7 +16,7 @@ public class RuntimeService {
     private static final IdleMode DEFAULT_IDLE_MODE = IdleMode.BLACK;
 
     private final PropertyService propertyService;
-    private final LedService ledService;
+    private final StreamStateService streamStateService;
 
     public RuntimeDto buildRuntimeStatus() {
         PanelSetting panel = PanelSetting.builder()
@@ -32,7 +32,7 @@ public class RuntimeService {
                 .build();
 
         return RuntimeDto.builder()
-                .active(ledService.isOnline())
+                .active(streamStateService.isOnline())
                 .nextCheckInMs(propertyService.getPropertyValueByKeyAndConvert(PropertyKey.NEXT_CHECK_DELAY))
                 .idleMode(resolveIdleMode(propertyService.getPropertyValueByKeyAndConvert(PropertyKey.IDLE_MODE)))
                 .idleGifName(propertyService.getPropertyValueByKeyAndConvert(PropertyKey.IDLE_GIF_NAME))

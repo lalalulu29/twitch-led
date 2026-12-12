@@ -17,8 +17,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import ru.kirill98.twitch_led.configuration.TwitchConfiguration;
 import ru.kirill98.twitch_led.enums.CustomReward;
-import ru.kirill98.twitch_led.service.LedService;
 import ru.kirill98.twitch_led.service.RewardService;
+import ru.kirill98.twitch_led.service.StreamStateService;
 import ru.kirill98.twitch_led.service.TelegramNotificationService;
 
 import java.time.Instant;
@@ -33,17 +33,17 @@ public class TwitchBotManager {
 
     private final TwitchConfiguration twitchConfiguration;
     private final TelegramNotificationService telegramNotificationService;
-    private final LedService ledService;
+    private final StreamStateService streamStateService;
     private final RewardService rewardService;
 
     private TwitchClient twitchClient;
 
     public TwitchBotManager(TwitchConfiguration twitchConfiguration,
-                            TelegramNotificationService telegramNotificationService, LedService ledService,
+                            TelegramNotificationService telegramNotificationService, StreamStateService streamStateService,
                             RewardService rewardService) {
         this.twitchConfiguration = twitchConfiguration;
         this.telegramNotificationService = telegramNotificationService;
-        this.ledService = ledService;
+        this.streamStateService = streamStateService;
         this.rewardService = rewardService;
     }
 
@@ -65,7 +65,6 @@ public class TwitchBotManager {
                 .build();
 
         twitchClient.getChat().joinChannel(channelName);
-        ledService.setChannelName(channelName);
 
         String broadcasterUserId = twitchClient.getHelix()
                 .getUsers(credential.getAccessToken(), null, List.of(channelName))
@@ -128,7 +127,7 @@ public class TwitchBotManager {
 
     private void channelGoOfflineAction() {
         twitchClient.getEventManager().onEvent(ChannelGoOfflineEvent.class, channelGoOfflineEvent -> {
-            ledService.setOnline(false);
+            streamStateService.markOffline(twitchConfiguration.getChannelName());
             log.info("The stream is offline!");
         });
     }
@@ -138,10 +137,8 @@ public class TwitchBotManager {
             String category = channelGoLiveEvent.getStream().getGameName();
             String title = channelGoLiveEvent.getStream().getTitle();
 
-            ledService.setOnline(true);
-            ledService.setStartTime(toLocalStartTime(channelGoLiveEvent.getStream()));
-            ledService.setStreamCategory(category);
-            ledService.setStreamTitle(title);
+            streamStateService.markOnline(twitchConfiguration.getChannelName(), title, category,
+                    toLocalStartTime(channelGoLiveEvent.getStream()));
 
             log.info("The stream with title \"{}\" for the category \"{}\" has started!", title, category);
             telegramNotificationService.sendMessageAboutStreamIsStart(title, category,
@@ -162,18 +159,14 @@ public class TwitchBotManager {
 
         if (myStream.getStreams().isEmpty()) {
             log.info("Stream is offline!");
-            ledService.setOnline(false);
+            streamStateService.markOffline(channelName);
             return;
         }
 
         Stream stream = myStream.getStreams().getFirst();
         log.info("Stream is online: {}", stream);
 
-        ledService.setOnline(true);
-        ledService.setChannelName(channelName);
-        ledService.setStreamCategory(stream.getGameName());
-        ledService.setStreamTitle(stream.getTitle());
-        ledService.setStartTime(toLocalStartTime(stream));
+        streamStateService.markOnline(channelName, stream.getTitle(), stream.getGameName(), toLocalStartTime(stream));
     }
 
     /**

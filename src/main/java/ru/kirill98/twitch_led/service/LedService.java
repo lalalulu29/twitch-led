@@ -1,13 +1,12 @@
 package ru.kirill98.twitch_led.service;
 
-import lombok.Getter;
-import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.util.StringUtils;
 import ru.kirill98.twitch_led.dto.Payload;
+import ru.kirill98.twitch_led.dto.StreamState;
 import ru.kirill98.twitch_led.dto.TaskDto;
 import ru.kirill98.twitch_led.dto.TaskStatusDto;
 import ru.kirill98.twitch_led.dto.TwitchMessageDto;
@@ -45,26 +44,7 @@ public class LedService {
     private final PropertyService propertyService;
     private final AiService aiService;
     private final TransactionTemplate transactionTemplate;
-
-    @Getter
-    @Setter
-    private boolean online;
-
-    @Getter
-    @Setter
-    private LocalDateTime startTime;
-
-    @Getter
-    @Setter
-    private String streamTitle;
-
-    @Getter
-    @Setter
-    private String streamCategory;
-
-    @Getter
-    @Setter
-    private String channelName;
+    private final StreamStateService streamStateService;
 
     private static final int TIME_TO_SEND_MESSAGE = 10;
     private static final Set<MessageStatus> TASK_RESULT_STATUSES = Set.of(MessageStatus.DONE, MessageStatus.ERROR);
@@ -77,7 +57,8 @@ public class LedService {
                       ModerationFilter moderationFilter,
                       PropertyService propertyService,
                       AiService aiService,
-                      TransactionTemplate transactionTemplate) {
+                      TransactionTemplate transactionTemplate,
+                      StreamStateService streamStateService) {
         this.messageRepository = messageRepository;
         this.userRepository = userRepository;
         this.messageMapper = messageMapper;
@@ -86,8 +67,7 @@ public class LedService {
         this.propertyService = propertyService;
         this.aiService = aiService;
         this.transactionTemplate = transactionTemplate;
-
-        this.online = false;
+        this.streamStateService = streamStateService;
     }
 
 
@@ -181,7 +161,8 @@ public class LedService {
 
     @Transactional
     public void createSystemMessage() {
-        if (!online) {
+        StreamState stream = streamStateService.getState();
+        if (!stream.online() || stream.startTime() == null) {
             log.info("Can't schedule system message stream is offline");
             return;
         }
@@ -204,13 +185,13 @@ public class LedService {
         // еще не было ни одног осообщения ИЛИ
         // сообщение уже было И
         // между тем, когда оно закончилось и сейчас прошло больше N минут
-        if (ChronoUnit.MINUTES.between(startTime, now) >= TIME_TO_SEND_MESSAGE &&
+        if (ChronoUnit.MINUTES.between(stream.startTime(), now) >= TIME_TO_SEND_MESSAGE &&
                 (lastDoneSystemMessage == null ||
                         (lastDoneSystemMessage.getCompletedAt() != null &&
                                 ChronoUnit.MINUTES.between(lastDoneSystemMessage.getCompletedAt(), now) >=
                                         oftenSendSystemMessage))) {
 
-            String systemMessage = buildSystemMessage();
+            String systemMessage = buildSystemMessage(stream);
             log.info("Creating system message");
             TwitchMessage newTwitchMessage = TwitchMessage.builder()
                     .uuid(UUID.randomUUID())
@@ -226,7 +207,7 @@ public class LedService {
 
     }
 
-    private String buildSystemMessage() {
-        return aiService.generateCallToSubscribe(channelName, streamTitle, streamCategory);
+    private String buildSystemMessage(StreamState stream) {
+        return aiService.generateCallToSubscribe(stream.channelName(), stream.title(), stream.category());
     }
 }
