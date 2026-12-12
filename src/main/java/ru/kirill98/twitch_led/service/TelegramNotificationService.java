@@ -38,9 +38,8 @@ public class TelegramNotificationService {
 
     public void sendMessageAboutStreamIsStart(String title, String category, String channelName) {
         log.info("search game info by game category: {}", category);
-        IgdbGameInfo gameInfo = igdbService.getGameInfoByGameName(category);
+        IgdbGameInfo gameInfo = findGameInfo(category);
         if (gameInfo == null) {
-            log.error("Can't find game info by game name {}, build unknown game.", category);
             gameInfo = IgdbGameInfo.builder()
                     .name(category)
                     .genres(List.of(new IgdbGenre("unknown")))
@@ -117,6 +116,19 @@ public class TelegramNotificationService {
         return MessageFormat.format(readyToSendToTelegramStreamAnnouncementTemplate,
                 announceMessageFromAi,
                 twitchConfiguration.getCanalName());
+    }
+
+    private IgdbGameInfo findGameInfo(String gameName) {
+        try {
+            IgdbGameInfo gameInfo = igdbService.getGameInfoByGameName(gameName);
+            if (gameInfo == null) {
+                log.info("Game \"{}\" was not found in IGDB, announcing it as an unknown game", gameName);
+            }
+            return gameInfo;
+        } catch (RuntimeException e) {
+            log.warn("IGDB is unavailable, announcing \"{}\" as an unknown game", gameName, e);
+            return null;
+        }
     }
 
     private static <T> String joinNames(List<T> items, Function<T, String> nameExtractor) {

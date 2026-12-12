@@ -30,11 +30,14 @@ public class IgdbService {
     }
 
     public IgdbGameInfo getGameInfoByGameName(String gameName) {
+        if (gameName == null || gameName.isBlank()) {
+            return null;
+        }
         log.info("Trying get game by game name: {}", gameName);
-        String requestQuery = "search \"" + gameName + "\"; fields name,first_release_date,summary,genres.name,themes.name; limit 5;";
+        String requestQuery = "search \"" + escape(gameName) + "\"; fields name,first_release_date,summary,genres.name,themes.name; limit 5;";
         List<IgdbGameInfo> igdbGameInfos = prepareWebRequest(requestQuery);
         log.info("Got game info by name: {}", igdbGameInfos);
-        if (igdbGameInfos.isEmpty()) {
+        if (igdbGameInfos == null || igdbGameInfos.isEmpty()) {
             return null;
         }
         return igdbGameInfos.stream()
@@ -53,14 +56,15 @@ public class IgdbService {
 
         HttpEntity<String> request = new HttpEntity<>(query, headers);
 
-        ResponseEntity<List<IgdbGameInfo>> response;
-        try {
-            response = restTemplate.exchange(BASE_URL, HttpMethod.POST, request, new ParameterizedTypeReference<>() {});
-        } catch (Exception e) {
-            log.error(e.getMessage(), e);
-            throw new RuntimeException(e);
-        }
-
+        ResponseEntity<List<IgdbGameInfo>> response =
+                restTemplate.exchange(BASE_URL, HttpMethod.POST, request, new ParameterizedTypeReference<>() {});
         return response.getBody();
+    }
+
+    /**
+     * Escapes a value for a quoted string in an IGDB (Apicalypse) query.
+     */
+    static String escape(String value) {
+        return value.replace("\\", "\\\\").replace("\"", "\\\"");
     }
 }

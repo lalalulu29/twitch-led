@@ -13,6 +13,8 @@ import ru.kirill98.twitch_led.enums.PropertyKey;
 @Slf4j
 public class RuntimeService {
 
+    private static final IdleMode DEFAULT_IDLE_MODE = IdleMode.BLACK;
+
     private final PropertyService propertyService;
     private final LedService ledService;
 
@@ -32,9 +34,21 @@ public class RuntimeService {
         return RuntimeDto.builder()
                 .active(ledService.isOnline())
                 .nextCheckInMs(propertyService.getPropertyValueByKeyAndConvert(PropertyKey.NEXT_CHECK_DELAY))
-                .idleMode(IdleMode.valueOf(propertyService.getPropertyValueByKeyAndConvert(PropertyKey.IDLE_MOD)))
+                .idleMode(resolveIdleMode(propertyService.getPropertyValueByKeyAndConvert(PropertyKey.IDLE_MOD)))
                 .idleGifName(propertyService.getPropertyValueByKeyAndConvert(PropertyKey.IDLE_GIF_NAME))
                 .panel(panel)
                 .build();
+    }
+
+    private static IdleMode resolveIdleMode(String value) {
+        if (value != null) {
+            try {
+                return IdleMode.valueOf(value.strip());
+            } catch (IllegalArgumentException e) {
+                // fall through to the default below
+            }
+        }
+        log.warn("Unknown idle mode \"{}\" in properties, falling back to {}", value, DEFAULT_IDLE_MODE);
+        return DEFAULT_IDLE_MODE;
     }
 }
