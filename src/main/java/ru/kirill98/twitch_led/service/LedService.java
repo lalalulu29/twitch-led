@@ -1,11 +1,12 @@
 package ru.kirill98.twitch_led.service;
 
-import ch.qos.logback.core.util.StringUtil;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.util.StringUtils;
 import ru.kirill98.twitch_led.dto.Payload;
 import ru.kirill98.twitch_led.dto.TaskDto;
 import ru.kirill98.twitch_led.dto.TaskStatusDto;
@@ -40,6 +41,7 @@ public class LedService {
     private final FilterTextRouter filterTextRouter;
     private final PropertyService propertyService;
     private final AiService aiService;
+    private final TransactionTemplate transactionTemplate;
 
     @Getter
     @Setter
@@ -70,7 +72,8 @@ public class LedService {
                       UserMapper userMapper,
                       FilterTextRouter filterTextRouter,
                       PropertyService propertyService,
-                      AiService aiService) {
+                      AiService aiService,
+                      TransactionTemplate transactionTemplate) {
         this.messageRepository = messageRepository;
         this.userRepository = userRepository;
         this.messageMapper = messageMapper;
@@ -78,41 +81,63 @@ public class LedService {
         this.filterTextRouter = filterTextRouter;
         this.propertyService = propertyService;
         this.aiService = aiService;
+        this.transactionTemplate = transactionTemplate;
 
         this.online = false;
     }
 
 
-    @Transactional
+    /**
+     * Stores a viewer message and runs LLM moderation on it.
+     * <p>
+     * The message is saved first in its own short transaction, so it is never lost, even if
+     * moderation fails. Moderation runs outside any transaction (it may take seconds) and the
+     * resulting status is written in a second short transaction. If moderation fails the message
+     * gets the ERROR status and is never shown on the panel (fail-closed).
+     */
     public void routeNewMessage(String message, String username, String userId) {
-        UserDto userDto = UserDto.builder()
-                .userId(userId)
-                .username(username)
-                .build();
-
-        User user = userRepository.findByUsernameOrUserId(username, userId)
-                .orElse(null);
-        if (user == null) {
-            user = userRepository.save(userMapper.userDtoToUser(userDto));
-        } else if (StringUtil.isNullOrEmpty(user.getUserId())) {
-            user.setUserId(userId);
-        }
-
         TwitchMessageDto twitchMessageDto = TwitchMessageDto.builder()
-                .user(userDto)
+                .user(UserDto.builder()
+                        .userId(userId)
+                        .username(username)
+                        .build())
                 .type(MessageType.TEXT)
                 .payload(CommandUtil.getPayloadFromMessage(message))
                 .status(Status.CREATED)
                 .build();
 
-        TwitchMessage twitchMessageFromDto = messageMapper.fromDtoToEntity(twitchMessageDto);
-        twitchMessageFromDto.setUser(user);
-        TwitchMessage twitchMessage = messageRepository.save(twitchMessageFromDto);
+        Long messageId = transactionTemplate.execute(transactionStatus -> saveNewMessage(twitchMessageDto));
 
-        boolean filterResult = filterTextRouter.routeMessageToFilter(twitchMessageDto);
+        Status moderationStatus = moderate(twitchMessageDto);
 
-        twitchMessage.setStatus(filterResult ? Status.BLOCKED : Status.APPROVED);
-        log.info("message was sent: {}", twitchMessage);
+        transactionTemplate.executeWithoutResult(transactionStatus ->
+                messageRepository.findById(messageId)
+                        .ifPresent(twitchMessage -> twitchMessage.setStatus(moderationStatus)));
+        log.info("Message {} from {} got status {}", twitchMessageDto.getUuid(), username, moderationStatus);
+    }
+
+    private Long saveNewMessage(TwitchMessageDto twitchMessageDto) {
+        UserDto userDto = twitchMessageDto.getUser();
+        User user = userRepository.findByUsernameOrUserId(userDto.getUsername(), userDto.getUserId())
+                .orElse(null);
+        if (user == null) {
+            user = userRepository.save(userMapper.userDtoToUser(userDto));
+        } else if (!StringUtils.hasText(user.getUserId())) {
+            user.setUserId(userDto.getUserId());
+        }
+
+        TwitchMessage twitchMessage = messageMapper.fromDtoToEntity(twitchMessageDto);
+        twitchMessage.setUser(user);
+        return messageRepository.save(twitchMessage).getId();
+    }
+
+    private Status moderate(TwitchMessageDto twitchMessageDto) {
+        try {
+            return filterTextRouter.routeMessageToFilter(twitchMessageDto) ? Status.BLOCKED : Status.APPROVED;
+        } catch (RuntimeException e) {
+            log.error("Moderation failed for message {}, it will not be shown", twitchMessageDto.getUuid(), e);
+            return Status.ERROR;
+        }
     }
 
     @Transactional
