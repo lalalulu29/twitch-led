@@ -12,7 +12,17 @@
 	<artifactId>twitch-led</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
 	<name>twitch-led</name>
-	<description>A server for working with Twitch and displaying information on an LED panel.</description>
+	<description>Turns Twitch channel-point redemptions into moderated messages on an LED matrix and posts AI-written stream announcements to Telegram.</description>
+	<url>https://github.com/lalalulu29/twitch-led</url>
+	<licenses>
+		<license>
+			<name>MIT License</name>
+			<url>https://opensource.org/licenses/MIT</url>
+		</license>
+	</licenses>
+	<scm>
+		<url>https://github.com/lalalulu29/twitch-led</url>
+	</scm>
 	<properties>
 		<java.version>21</java.version>
 	</properties>
