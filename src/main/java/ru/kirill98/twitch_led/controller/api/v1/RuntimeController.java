@@ -20,9 +20,8 @@ public class RuntimeController {
 
     @GetMapping("/runtime")
     public ResponseEntity<RuntimeDto> runtimeStatus() {
-        log.info("Got request on runtime status");
         RuntimeDto runtimeDto = runtimeService.buildRuntimeStatus();
-        log.info("Runtime status: {}", runtimeDto);
+        log.debug("Runtime status: {}", runtimeDto);
         return ResponseEntity
                 .ok(runtimeDto);
     }

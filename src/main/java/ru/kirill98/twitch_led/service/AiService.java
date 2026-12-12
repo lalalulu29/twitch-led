@@ -39,10 +39,10 @@ public class AiService {
     public boolean moderate(String message) {
         ModerationVerdict moderationVerdict;
         String result = aiManager.moderate(message);
-        log.info("Raw model response: {}", result);
+        log.debug("Raw moderation answer: {}", result);
         try {
             moderationVerdict = objectMapper.readValue(result, ModerationVerdict.class);
-            log.info("ModerationVerdict: {}", moderationVerdict);
+            log.debug("Moderation verdict: {}", moderationVerdict);
         } catch (JsonProcessingException e) {
             log.error("error parsing ModerationVerdict", e);
             throw new AiResponseException("Cannot parse ModerationVerdict: " + e.getMessage());

@@ -1,11 +1,21 @@
 package ru.kirill98.twitch_led.ai;
 
-public class AiConstants {
+/**
+ * System prompts and sampling parameters for every LLM task.
+ * Creative tasks use a higher temperature, classification is close to deterministic.
+ */
+public final class AiConstants {
 
-    public static final double STREAM_INVITATION_TEMPERATURE = 0.6; // 0.8–1.0 Креативность, разнообразие фраз
-    public static final double STREAM_INVITATION_TOP_P = 0.9; // 0.9 Отсекает совсем случайные токены
-    public static final int STREAM_INVITATION_TOP_K = 40; // 40–50 Достаточный выбор без хаоса
-    public static final double STREAM_INVITATION_REPEAT_PENALTY = 1.05; // 1.1–1.2 Избегаем повторяющихся оборотов
+    private AiConstants() {
+    }
+
+    // Go-live post: lively wording, but low enough not to drift away from the facts
+    public static final double STREAM_INVITATION_TEMPERATURE = 0.6;
+    // Cut off the long tail of unlikely tokens
+    public static final double STREAM_INVITATION_TOP_P = 0.9;
+    public static final int STREAM_INVITATION_TOP_K = 40;
+    // Mild penalty: the post has to repeat the game name from the facts
+    public static final double STREAM_INVITATION_REPEAT_PENALTY = 1.05;
     public static final String STREAM_INVITATION_PROMPT = """
             You write short Telegram announcements inviting subscribers to a live stream.
             
@@ -38,10 +48,13 @@ public class AiConstants {
             Уже в эфире — залетай!
             """;
 
-    public static final double CALL_SUBSCRIBE_TEMPERATURE = 0.5; // 0.5–0.7 Баланс между живостью и конкретностью
-    public static final double CALL_SUBSCRIBE_TOP_P = 0.85; // 0.85 Чуть консервативнее
-    public static final int CALL_SUBSCRIBE_TOP_K = 30; // 30–40 Фокус на сильных формулировках
-    public static final double CALL_SUBSCRIBE_REPEAT_PENALTY = 1.1; // 1.1 Стандартно
+    // Panel call to subscribe: short phrases, a balance between variety and clarity
+    public static final double CALL_SUBSCRIBE_TEMPERATURE = 0.5;
+    // Slightly more conservative sampling keeps the phrases short and readable
+    public static final double CALL_SUBSCRIBE_TOP_P = 0.85;
+    public static final int CALL_SUBSCRIBE_TOP_K = 30;
+    // Standard penalty against the same wording on every message
+    public static final double CALL_SUBSCRIBE_REPEAT_PENALTY = 1.1;
     public static final String CALL_SUBSCRIBE_PROMPT = """
             You generate short messages for an LED matrix displayed during a live stream.
             The message should encourage viewers to subscribe to the channel or to social media linked in the channel description.
@@ -61,11 +74,13 @@ public class AiConstants {
             - Output ONLY the final message, no explanations, no quotes, no extra text
             """;
 
+    // Moderation: nearly deterministic, but not zero so that the confidence value stays meaningful
     public static final double MODERATION_TEMPERATURE = 0.15;
-            // 0.1–0.2 Достаточно детерминированно, но даёт реальный confidence
-    public static final double MODERATION_TOP_P = 1.0; // 1.0 Не ограничиваем, temperature уже всё решает
-    public static final int MODERATION_TOP_K = 15; // 10–20 Небольшой выбор для адекватного confidence
-    public static final double MODERATION_REPEAT_PENALTY = 1.0; // 1.0 Не нужен для классификации
+    // No nucleus cut-off: the low temperature already does the job
+    public static final double MODERATION_TOP_P = 1.0;
+    public static final int MODERATION_TOP_K = 15;
+    // A repeat penalty makes no sense for a short JSON answer
+    public static final double MODERATION_REPEAT_PENALTY = 1.0;
     public static final String MODERATION_PROMPT = """
             You are a moderation filter for a Twitch stream LED matrix display. Your task is to analyze a chat message and decide whether it should be BLOCKED.
             
@@ -149,10 +164,12 @@ public class AiConstants {
             "sosal шнеле пэпэ член" → {"blocked": true, "reason": "Намеренно замаскированный сексуальный контент.", "confidence": 0.97}
             """;
 
-    public static final double ANNOUNCE_GENERATE_TEMPERATURE = 0.75; // живость, но без вранья в фактах
+    // Planned stream announcement: lively text, the thinking step keeps the facts in check
+    public static final double ANNOUNCE_GENERATE_TEMPERATURE = 0.75;
     public static final double ANNOUNCE_GENERATE_TOP_P = 0.9;
     public static final int ANNOUNCE_GENERATE_TOP_K = 40;
-    public static final double ANNOUNCE_GENERATE_REPEAT_PENALTY = 1.05; // низкий: анонс обязан повторять имена из ввода
+    // Low penalty: the announcement must repeat names from the input exactly
+    public static final double ANNOUNCE_GENERATE_REPEAT_PENALTY = 1.05;
     public static final String ANNOUNCE_GENERATE_PROMPT = """
             You write short stream announcements for a Telegram channel.
             Tone: lively, friendly, with light humor — the streamer writing to friends.

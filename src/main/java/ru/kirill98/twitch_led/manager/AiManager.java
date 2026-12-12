@@ -90,7 +90,7 @@ public class AiManager {
                     .system(prompt)
                     .call()
                     .content();
-            log.info("Got raw message {}", content);
+            log.debug("Raw model answer: {}", content);
 
             String cleaned = content == null ? null : thinkingTagCleaner.clean(content);
             if (StringUtils.hasText(cleaned)) {

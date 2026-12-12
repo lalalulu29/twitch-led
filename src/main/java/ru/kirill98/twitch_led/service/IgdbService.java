@@ -33,10 +33,10 @@ public class IgdbService {
         if (gameName == null || gameName.isBlank()) {
             return null;
         }
-        log.info("Trying get game by game name: {}", gameName);
+        log.debug("Searching IGDB for \"{}\"", gameName);
         String requestQuery = "search \"" + escape(gameName) + "\"; fields name,first_release_date,summary,genres.name,themes.name; limit 5;";
         List<IgdbGameInfo> igdbGameInfos = prepareWebRequest(requestQuery);
-        log.info("Got game info by name: {}", igdbGameInfos);
+        log.debug("IGDB results: {}", igdbGameInfos);
         if (igdbGameInfos == null || igdbGameInfos.isEmpty()) {
             return null;
         }

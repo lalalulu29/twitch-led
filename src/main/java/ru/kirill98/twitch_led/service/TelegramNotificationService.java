@@ -37,7 +37,6 @@ public class TelegramNotificationService {
     }
 
     public void sendMessageAboutStreamIsStart(String title, String category, String channelName) {
-        log.info("search game info by game category: {}", category);
         IgdbGameInfo gameInfo = findGameInfo(category);
         if (gameInfo == null) {
             gameInfo = IgdbGameInfo.builder()

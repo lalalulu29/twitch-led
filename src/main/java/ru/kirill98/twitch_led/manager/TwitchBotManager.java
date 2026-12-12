@@ -125,7 +125,7 @@ public class TwitchBotManager {
             CustomReward rewardTitle = reward.get();
             String userName = channelRewardEvent.getUserName();
             String userId = channelRewardEvent.getUserId();
-            String userInput = channelRewardEvent.getUserInput(); // если требовался ввод текста
+            String userInput = channelRewardEvent.getUserInput();
             log.info("Redeemed: {} by {} (input: {})", rewardTitle, userName, userInput);
             rewardService.handleReward(rewardTitle, userInput, userName, userId);
         });
@@ -134,7 +134,7 @@ public class TwitchBotManager {
     private void channelGoOfflineAction() {
         twitchClient.getEventManager().onEvent(ChannelGoOfflineEvent.class, channelGoOfflineEvent -> {
             streamStateService.markOffline(twitchConfiguration.getChannelName());
-            log.info("The stream is offline!");
+            log.info("The stream is offline");
         });
     }
 
@@ -146,31 +146,31 @@ public class TwitchBotManager {
             streamStateService.markOnline(twitchConfiguration.getChannelName(), title, category,
                     toLocalStartTime(channelGoLiveEvent.getStream()));
 
-            log.info("The stream with title \"{}\" for the category \"{}\" has started!", title, category);
+            log.info("The stream \"{}\" in category \"{}\" has started", title, category);
             telegramNotificationService.sendMessageAboutStreamIsStart(title, category,
                     twitchConfiguration.getChannelName());
         });
     }
 
     private void streamStatusActualizer(String accessToken, String channelName) {
-        //Получить мой стрим, как сущность, со статусом (начали или нет), если начали, то время, название стрима, игра
+        // Restore the stream state on startup: the go-live event is missed if the stream is already running
         StreamList myStream = twitchClient.getHelix().getStreams(
                         accessToken,
-                        null, null,   // пагинация (after/before) — не нужна
+                        null, null,   // after/before: no pagination needed
                         1,            // limit
                         null, null,   // gameIds, languages
                         null,         // userIds
-                        List.of(channelName))  // userLogins)
+                        List.of(channelName))  // userLogins
                 .execute();
 
         if (myStream.getStreams().isEmpty()) {
-            log.info("Stream is offline!");
+            log.info("Stream is offline");
             streamStateService.markOffline(channelName);
             return;
         }
 
         Stream stream = myStream.getStreams().getFirst();
-        log.info("Stream is online: {}", stream);
+        log.info("Stream is online: \"{}\" ({})", stream.getTitle(), stream.getGameName());
 
         streamStateService.markOnline(channelName, stream.getTitle(), stream.getGameName(), toLocalStartTime(stream));
     }

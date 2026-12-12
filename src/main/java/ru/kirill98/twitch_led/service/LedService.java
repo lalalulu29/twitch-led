@@ -163,13 +163,13 @@ public class LedService {
     public void createSystemMessage() {
         StreamState stream = streamStateService.getState();
         if (!stream.online() || stream.startTime() == null) {
-            log.info("Can't schedule system message stream is offline");
+            log.debug("Stream is offline, no system message needed");
             return;
         }
 
         LocalDateTime now = LocalDateTime.now();
         if (messageRepository.existsByTypeAndStatusIn(MessageType.SYSTEM, List.of(MessageStatus.APPROVED, MessageStatus.SENT))) {
-            log.info("Approved or Sent system message was generate but not DONE yet, skip system message at {}", now);
+            log.debug("A system message is still waiting to be shown, skipping a new one");
             return;
         }
 
@@ -177,14 +177,12 @@ public class LedService {
                 messageRepository.findFirstByStatusAndTypeOrderByCreatedAtDesc(MessageStatus.DONE, MessageType.SYSTEM)
                         .orElse(null);
 
-        log.info("Last system message: {}", lastDoneSystemMessage);
         int oftenSendSystemMessage =
                 propertyService.getPropertyValueByKeyAndConvert(PropertyKey.HOW_OFTEN_SEND_SYSTEM_MESSAGE_BY_MINUTES);
 
-        // С момента старта стрима прошло N минут И
-        // еще не было ни одног осообщения ИЛИ
-        // сообщение уже было И
-        // между тем, когда оно закончилось и сейчас прошло больше N минут
+        // Send a message when the stream has been running long enough AND
+        // either no system message has been shown yet,
+        // or the last one was shown at least N minutes ago
         if (ChronoUnit.MINUTES.between(stream.startTime(), now) >= TIME_TO_SEND_MESSAGE &&
                 (lastDoneSystemMessage == null ||
                         (lastDoneSystemMessage.getCompletedAt() != null &&
@@ -192,7 +190,6 @@ public class LedService {
                                         oftenSendSystemMessage))) {
 
             String systemMessage = buildSystemMessage(stream);
-            log.info("Creating system message");
             TwitchMessage newTwitchMessage = TwitchMessage.builder()
                     .uuid(UUID.randomUUID())
                     .status(MessageStatus.APPROVED)
@@ -203,6 +200,7 @@ public class LedService {
                     .createdAt(now)
                     .build();
             messageRepository.save(newTwitchMessage);
+            log.info("Queued system message {}: {}", newTwitchMessage.getUuid(), systemMessage);
         }
 
     }

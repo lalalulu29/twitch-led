@@ -17,7 +17,7 @@ public class SystemMessageScheduler {
 
     @Scheduled(cron = "${schedule.cron}")
     public void sendSystemMessageToLedPanel() {
-        log.info("Generate a system message to led panel schedule");
+        log.debug("Checking whether a system message is due");
         ledService.createSystemMessage();
     }
 }

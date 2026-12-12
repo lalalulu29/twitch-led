@@ -22,7 +22,7 @@ public class TaskController {
 
     @GetMapping("/next")
     public ResponseEntity<TaskDto> getFirstTask(HttpServletRequest request) {
-        log.info("Got request by last task from next ip: {}", request.getRemoteAddr());
+        log.debug("Next task requested by {}", request.getRemoteAddr());
         return messageService.getFirstReadyToSendTask()
                 .map(task -> {
                     log.info("Returning next task: {}", task);
@@ -33,8 +33,7 @@ public class TaskController {
 
     @PostMapping("/status")
     public ResponseEntity<Void> reportTaskStatus(HttpServletRequest request, @RequestBody TaskStatusDto taskStatusDto) {
-        log.info("Got request with task status from next ip: {}", request.getRemoteAddr());
-        log.info("With next task status response: {}", taskStatusDto);
+        log.info("Task status reported by {}: {}", request.getRemoteAddr(), taskStatusDto);
         messageService.completeTask(taskStatusDto);
         return ResponseEntity.ok().build();
     }

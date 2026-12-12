@@ -16,14 +16,13 @@ public class RewardService {
     }
 
     public void handleReward(CustomReward reward, String message, String userLogin, String userId) {
-        log.info("routing reward: {}", reward);
+        log.debug("Handling reward {}", reward);
         switch (reward) {
             case LED -> sendMessageToLed(message, userLogin, userId);
         }
     }
 
     private void sendMessageToLed(String message, String userLogin, String userId) {
-        log.info("preparing reward to send: {}", message);
         ledService.handleViewerMessage(message, userLogin, userId);
     }
 }

@@ -25,7 +25,7 @@ public class TelegramSender extends DefaultAbsSender {
 
 
     private void send(String chatId, String message) {
-        log.info("Prepared to send next message to telegram: {} ", message);
+        log.debug("Sending a message to Telegram chat {}", chatId);
         try {
             execute(SendMessage.builder()
                     .chatId(chatId)
@@ -34,9 +34,7 @@ public class TelegramSender extends DefaultAbsSender {
                     .parseMode("HTML")
                     .build());
         } catch (TelegramApiException e) {
-            log.error(e.getMessage());
-            throw new RuntimeException(e);
+            throw new IllegalStateException("Failed to send a message to Telegram chat " + chatId, e);
         }
-
     }
 }

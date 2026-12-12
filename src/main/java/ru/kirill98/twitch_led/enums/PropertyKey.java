@@ -6,43 +6,43 @@ import lombok.RequiredArgsConstructor;
 @Getter
 @RequiredArgsConstructor
 public enum PropertyKey {
-    // Количество строк в одном модуле матрицы (обычно 32 или 64)
+    // Rows in a single matrix module (usually 32 or 64)
     ROWS(PropertyType.NUMBER),
 
-    // Количество столбцов в одном модуле матрицы (обычно 32 или 64)
+    // Columns in a single matrix module (usually 32 or 64)
     COLS(PropertyType.NUMBER),
 
-    // Число модулей, соединенных последовательно по горизонтали
+    // Number of modules daisy-chained horizontally
     CHAIN_LENGTH(PropertyType.NUMBER),
 
-    // Число параллельных цепочек модулей
+    // Number of parallel module chains
     PARALLEL(PropertyType.NUMBER),
 
-    // Аппаратный маппинг для конкретной платы/хаба (например adafruit-hat)
+    // Hardware mapping of the board/HAT in use (for example adafruit-hat)
     HARDWARE_MAPPING(PropertyType.STRING),
 
-    // Замедление GPIO для стабильности (целое, 0+)
+    // GPIO slowdown for stable output (integer, 0+)
     GPIO_SLOWDOWN(PropertyType.NUMBER),
 
-    // Яркость в процентах (1..100)
+    // Brightness in percent (1..100)
     BRIGHTNESS(PropertyType.NUMBER),
 
-    // Глубина PWM (качество/нагрузка, целое > 0)
+    // PWM bits: color depth vs. CPU load (integer > 0)
     PWM_BITS(PropertyType.NUMBER),
 
-    // Ограничение частоты обновления (целое > 0)
+    // Refresh rate limit in Hz (integer > 0)
     LIMIT_REFRESH_RATE_HZ(PropertyType.NUMBER),
 
-    // Ожидание до следующего запроса статуса (в мс)
+    // Delay before the panel polls the runtime status again (ms)
     NEXT_CHECK_DELAY(PropertyType.NUMBER),
 
-    // Что отображать в режиме ожидания
+    // What the panel shows when there is no stream (see IdleMode)
     IDLE_MODE(PropertyType.STRING),
 
-    // Имя файла, что следует выводить в idle mode = GIF
+    // GIF file shown when the idle mode is LOCAL_GIF
     IDLE_GIF_NAME(PropertyType.STRING),
 
-    // Как часто отправлять системное сообщение на LED панель
+    // How often to show a call to subscribe on the panel during a stream (minutes)
     HOW_OFTEN_SEND_SYSTEM_MESSAGE_BY_MINUTES(PropertyType.NUMBER);
 
 

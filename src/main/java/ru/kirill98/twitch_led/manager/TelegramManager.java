@@ -72,7 +72,7 @@ public class TelegramManager extends AbilityBot {
     public Ability start() {
         return Ability.builder()
                 .name("start")
-                .info("Запуск бота")
+                .info("Start the bot")
                 .locality(Locality.ALL)
                 .privacy(Privacy.PUBLIC)
                 .action(messageContext -> {
@@ -93,11 +93,10 @@ public class TelegramManager extends AbilityBot {
     public Ability cancel() {
         return Ability.builder()
                 .name("cancel")
-                .info("Отменить текущее действие")
+                .info("Cancel the current action")
                 .locality(Locality.ALL)
                 .privacy(Privacy.CREATOR)
                 .action(messageContext -> {
-                    log.info("Call cancel");
                     Long userId = messageContext.user().getId();
                     Long chatId = messageContext.chatId();
 
@@ -121,7 +120,7 @@ public class TelegramManager extends AbilityBot {
     public Ability generateAnnounce() {
         return Ability.builder()
                 .name("generateannounce")
-                .info("Сгенерировать аннонс стрима")
+                .info("Generate a stream announcement")
                 .locality(Locality.ALL)
                 .privacy(Privacy.CREATOR)
                 .action(messageContext -> {
@@ -141,9 +140,8 @@ public class TelegramManager extends AbilityBot {
     public Reply replyToAnnounceMessage() {
         return Reply.of((bot, upd) -> {
             Long chatId = upd.getMessage().getChatId();
-            log.info("db state in replyToAnnounceMessage: {}", db.getMap(STATES).get(chatId));
 
-            silent.send("LLM started generate your announce message", chatId);
+            silent.send("Generating the announcement, please wait...", chatId);
             String announceMessageFromAi;
             try {
                 announceMessageFromAi = telegramNotificationService.sendMessageWithAnnouncement(upd.getMessage().getText());
@@ -166,9 +164,7 @@ public class TelegramManager extends AbilityBot {
         return Reply.of((bot, upd) -> {
             String message = upd.getMessage().getText();
             Long chatId = upd.getMessage().getChatId();
-            log.info("db state in validateAnnounceMessage: {}", db.getMap(STATES).get(chatId));
-
-            log.info("Got next message: {}", message);
+            // accept both the Latin "ok" and the Cyrillic "ок"
             if (!"ok".equalsIgnoreCase(message.strip()) && !"ок".equalsIgnoreCase(message.strip())) {
                 silent.send(ANNOUNCE_VALIDATION_HINT, chatId);
                 return;
