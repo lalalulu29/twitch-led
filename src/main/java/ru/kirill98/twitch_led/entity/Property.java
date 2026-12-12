@@ -11,11 +11,13 @@ import jakarta.persistence.SequenceGenerator;
 import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 import ru.kirill98.twitch_led.enums.PropertyKey;
 
-@Data
+@Getter
+@Setter
 @Entity
 @Table(name = "property")
 @AllArgsConstructor

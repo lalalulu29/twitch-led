@@ -1,6 +1,6 @@
 package ru.kirill98.twitch_led.service;
 
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import ru.kirill98.twitch_led.dto.PanelSetting;
@@ -9,7 +9,7 @@ import ru.kirill98.twitch_led.enums.IdleMode;
 import ru.kirill98.twitch_led.enums.PropertyKey;
 
 @Service
-@AllArgsConstructor
+@RequiredArgsConstructor
 @Slf4j
 public class RuntimeService {
 

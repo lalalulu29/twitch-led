@@ -1,7 +1,7 @@
 package ru.kirill98.twitch_led.controller.api.v1;
 
 import jakarta.servlet.http.HttpServletRequest;
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -14,7 +14,7 @@ import ru.kirill98.twitch_led.dto.TaskStatusDto;
 import ru.kirill98.twitch_led.service.LedService;
 
 @RestController
-@AllArgsConstructor
+@RequiredArgsConstructor
 @RequestMapping("/api/v1/tasks")
 @Slf4j
 public class TaskController {

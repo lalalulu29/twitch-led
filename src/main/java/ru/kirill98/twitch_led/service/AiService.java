@@ -2,6 +2,7 @@ package ru.kirill98.twitch_led.service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import ru.kirill98.twitch_led.dto.ModerationVerdict;
@@ -12,15 +13,11 @@ import java.text.MessageFormat;
 
 @Service
 @Slf4j
+@RequiredArgsConstructor
 public class AiService {
 
     private final AiManager aiManager;
     private final ObjectMapper objectMapper;
-
-    public AiService(AiManager aiManager, ObjectMapper objectMapper) {
-        this.aiManager = aiManager;
-        this.objectMapper = objectMapper;
-    }
 
     public String generateStreamInvitation(String message) {
         return aiManager.streamInvitation(message);

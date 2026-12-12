@@ -1,5 +1,6 @@
 package ru.kirill98.twitch_led.service;
 
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -13,9 +14,9 @@ import ru.kirill98.twitch_led.dto.TwitchMessageDto;
 import ru.kirill98.twitch_led.dto.UserDto;
 import ru.kirill98.twitch_led.entity.TwitchMessage;
 import ru.kirill98.twitch_led.entity.User;
+import ru.kirill98.twitch_led.enums.MessageStatus;
 import ru.kirill98.twitch_led.enums.MessageType;
 import ru.kirill98.twitch_led.enums.PropertyKey;
-import ru.kirill98.twitch_led.enums.MessageStatus;
 import ru.kirill98.twitch_led.exception.InvalidTaskStatusException;
 import ru.kirill98.twitch_led.exception.TaskNotFoundException;
 import ru.kirill98.twitch_led.filter.ModerationFilter;
@@ -34,6 +35,7 @@ import java.util.UUID;
 
 @Service
 @Slf4j
+@RequiredArgsConstructor
 public class LedService {
 
     private final TwitchMessageRepository messageRepository;
@@ -48,28 +50,6 @@ public class LedService {
 
     private static final int TIME_TO_SEND_MESSAGE = 10;
     private static final Set<MessageStatus> TASK_RESULT_STATUSES = Set.of(MessageStatus.DONE, MessageStatus.ERROR);
-
-
-    public LedService(TwitchMessageRepository messageRepository,
-                      UserRepository userRepository,
-                      TwitchMessageMapper messageMapper,
-                      UserMapper userMapper,
-                      ModerationFilter moderationFilter,
-                      PropertyService propertyService,
-                      AiService aiService,
-                      TransactionTemplate transactionTemplate,
-                      StreamStateService streamStateService) {
-        this.messageRepository = messageRepository;
-        this.userRepository = userRepository;
-        this.messageMapper = messageMapper;
-        this.userMapper = userMapper;
-        this.moderationFilter = moderationFilter;
-        this.propertyService = propertyService;
-        this.aiService = aiService;
-        this.transactionTemplate = transactionTemplate;
-        this.streamStateService = streamStateService;
-    }
-
 
     /**
      * Stores a viewer message and runs LLM moderation on it.

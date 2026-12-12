@@ -48,6 +48,7 @@ public class TwitchMessage {
 
     @JoinColumn(name = "user_id")
     @ManyToOne(fetch = FetchType.LAZY)
+    @ToString.Exclude
     private User user;
 
     @Column(name = "type", nullable = false)

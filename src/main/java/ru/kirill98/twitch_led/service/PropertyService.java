@@ -1,6 +1,6 @@
 package ru.kirill98.twitch_led.service;
 
-import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.convert.ConversionService;
 import org.springframework.stereotype.Service;
@@ -10,7 +10,7 @@ import ru.kirill98.twitch_led.mapping.PropertyMapper;
 import ru.kirill98.twitch_led.repository.PropertyRepository;
 
 @Service
-@AllArgsConstructor
+@RequiredArgsConstructor
 @Slf4j
 public class PropertyService {
 

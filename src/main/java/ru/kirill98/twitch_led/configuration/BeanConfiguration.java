@@ -14,6 +14,11 @@ import org.springframework.web.client.RestTemplate;
 @Configuration
 public class BeanConfiguration {
 
+    /**
+     * Jackson 2 mapper used to parse JSON answers of the LLM (see AiService): it tolerates
+     * unknown fields the model may add. Spring MVC in Boot 4 serializes REST responses with
+     * its own Jackson 3 mapper, so these settings do not affect the API.
+     */
     @Bean
     public ObjectMapper objectMapper() {
         ObjectMapper objectMapper = new ObjectMapper();

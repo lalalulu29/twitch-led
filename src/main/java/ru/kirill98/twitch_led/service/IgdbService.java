@@ -1,5 +1,6 @@
 package ru.kirill98.twitch_led.service;
 
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpEntity;
@@ -17,17 +18,13 @@ import java.util.List;
 
 @Service
 @Slf4j
+@RequiredArgsConstructor
 public class IgdbService {
 
     private final RestTemplate restTemplate;
     private final TwitchConfiguration twitchConfiguration;
 
     private static final String BASE_URL = "https://api.igdb.com/v4/games";
-
-    public IgdbService(RestTemplate restTemplate, TwitchConfiguration twitchConfiguration) {
-        this.restTemplate = restTemplate;
-        this.twitchConfiguration = twitchConfiguration;
-    }
 
     public IgdbGameInfo getGameInfoByGameName(String gameName) {
         if (gameName == null || gameName.isBlank()) {

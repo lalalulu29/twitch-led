@@ -1,5 +1,6 @@
 package ru.kirill98.twitch_led.service;
 
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import ru.kirill98.twitch_led.configuration.TwitchConfiguration;
@@ -17,6 +18,7 @@ import java.util.stream.Collectors;
 
 @Service
 @Slf4j
+@RequiredArgsConstructor
 public class TelegramNotificationService {
     private static final String TWITCH_URL = "https://www.twitch.tv/";
     private static final String STREAM_URL_PLACEHOLDER = "STREAM_URL";
@@ -25,16 +27,6 @@ public class TelegramNotificationService {
     private final AiService aiService;
     private final IgdbService igdbService;
     private final TelegramSender telegramSender;
-
-    public TelegramNotificationService(AiService aiService,
-                                       IgdbService igdbService,
-                                       TwitchConfiguration twitchConfiguration,
-                                       TelegramSender telegramSender) {
-        this.aiService = aiService;
-        this.igdbService = igdbService;
-        this.twitchConfiguration = twitchConfiguration;
-        this.telegramSender = telegramSender;
-    }
 
     public void sendMessageAboutStreamIsStart(String title, String category, String channelName) {
         IgdbGameInfo gameInfo = findGameInfo(category);

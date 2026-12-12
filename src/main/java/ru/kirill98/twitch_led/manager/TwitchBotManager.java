@@ -13,6 +13,7 @@ import com.github.twitch4j.eventsub.subscriptions.SubscriptionTypes;
 import com.github.twitch4j.helix.domain.Stream;
 import com.github.twitch4j.helix.domain.StreamList;
 import jakarta.annotation.PreDestroy;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import ru.kirill98.twitch_led.configuration.TwitchConfiguration;
@@ -29,6 +30,7 @@ import java.util.Optional;
 
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class TwitchBotManager {
 
     private final TwitchConfiguration twitchConfiguration;
@@ -37,15 +39,6 @@ public class TwitchBotManager {
     private final RewardService rewardService;
 
     private TwitchClient twitchClient;
-
-    public TwitchBotManager(TwitchConfiguration twitchConfiguration,
-                            TelegramNotificationService telegramNotificationService, StreamStateService streamStateService,
-                            RewardService rewardService) {
-        this.twitchConfiguration = twitchConfiguration;
-        this.telegramNotificationService = telegramNotificationService;
-        this.streamStateService = streamStateService;
-        this.rewardService = rewardService;
-    }
 
     /**
      * Connects to Twitch and subscribes to channel events. Called once on application
