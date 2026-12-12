@@ -23,19 +23,19 @@ public class TaskController {
     @GetMapping("/next")
     public ResponseEntity<TaskDto> getFirstTask(HttpServletRequest request) {
         log.info("Got request by last task from next ip: {}", request.getRemoteAddr());
-        TaskDto firstReadyToSendTask = messageService.getFirstReadyToSendTask();
-        if (firstReadyToSendTask.getUuid() == null) {
-            return ResponseEntity.status(204).build();
-        }
-        log.info("Returning next task: {}", firstReadyToSendTask);
-        return ResponseEntity.ok(firstReadyToSendTask);
+        return messageService.getFirstReadyToSendTask()
+                .map(task -> {
+                    log.info("Returning next task: {}", task);
+                    return ResponseEntity.ok(task);
+                })
+                .orElseGet(() -> ResponseEntity.noContent().build());
     }
 
     @PostMapping("/status")
-    public ResponseEntity<String> getTaskStatus(HttpServletRequest request, @RequestBody TaskStatusDto taskStatusDto) {
+    public ResponseEntity<Void> getTaskStatus(HttpServletRequest request, @RequestBody TaskStatusDto taskStatusDto) {
         log.info("Got request with task status from next ip: {}", request.getRemoteAddr());
         log.info("With next task status response: {}", taskStatusDto);
         messageService.completeTask(taskStatusDto);
-        return ResponseEntity.ok("");
+        return ResponseEntity.ok().build();
     }
 }

@@ -17,6 +17,8 @@ import ru.kirill98.twitch_led.entity.User;
 import ru.kirill98.twitch_led.enums.MessageType;
 import ru.kirill98.twitch_led.enums.PropertyKey;
 import ru.kirill98.twitch_led.enums.Status;
+import ru.kirill98.twitch_led.exception.InvalidTaskStatusException;
+import ru.kirill98.twitch_led.exception.TaskNotFoundException;
 import ru.kirill98.twitch_led.filter.FilterTextRouter;
 import ru.kirill98.twitch_led.mapping.TwitchMessageMapper;
 import ru.kirill98.twitch_led.mapping.UserMapper;
@@ -24,10 +26,11 @@ import ru.kirill98.twitch_led.repository.TwitchMessageRepository;
 import ru.kirill98.twitch_led.repository.UserRepository;
 import ru.kirill98.twitch_led.util.CommandUtil;
 
-import java.text.MessageFormat;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -64,6 +67,7 @@ public class LedService {
     private String channelName;
 
     private static final int TIME_TO_SEND_MESSAGE = 10;
+    private static final Set<Status> TASK_RESULT_STATUSES = Set.of(Status.DONE, Status.ERROR);
 
 
     public LedService(TwitchMessageRepository messageRepository,
@@ -141,29 +145,38 @@ public class LedService {
     }
 
     @Transactional
-    public TaskDto getFirstReadyToSendTask() {
-        TwitchMessage twitchMessage = messageRepository.findFirstByStatusOrderByCreatedAt(Status.APPROVED)
-                .orElse(TwitchMessage.builder()
-                        .payload(new Payload())
-                        .build());
-
-        TaskDto taskDto = messageMapper.fromTwitchMessageToTaskDto(twitchMessage);
-        if (taskDto.getUuid() == null) {
-            return taskDto;
-        }
-
-        twitchMessage.setStatus(Status.SENT);
-        twitchMessage.setAssignedAt(LocalDateTime.now());
-        return taskDto;
+    public Optional<TaskDto> getFirstReadyToSendTask() {
+        return messageRepository.findFirstByStatusOrderByCreatedAt(Status.APPROVED)
+                .map(twitchMessage -> {
+                    twitchMessage.setStatus(Status.SENT);
+                    twitchMessage.setAssignedAt(LocalDateTime.now());
+                    return messageMapper.fromTwitchMessageToTaskDto(twitchMessage);
+                });
     }
 
+    /**
+     * Applies the result reported by the panel. The panel may only finish a task:
+     * DONE when it was shown, ERROR when it could not be shown.
+     */
     @Transactional
     public void completeTask(TaskStatusDto taskStatusDto) {
-        TwitchMessage twitchMessageByUuid = messageRepository.findTwitchMessageByUuid(taskStatusDto.getUuid())
-                .orElseThrow(() -> new RuntimeException(
-                        MessageFormat.format("Unknown task with uuid {0}", taskStatusDto.getUuid())));
-        twitchMessageByUuid.setStatus(taskStatusDto.getStatus());
-        twitchMessageByUuid.setCompletedAt(LocalDateTime.now());
+        if (taskStatusDto.getUuid() == null) {
+            throw new InvalidTaskStatusException("Task uuid is required");
+        }
+        Status status = taskStatusDto.getStatus();
+        if (status == null || !TASK_RESULT_STATUSES.contains(status)) {
+            throw new InvalidTaskStatusException(
+                    "Unsupported task status " + status + ", expected one of " + TASK_RESULT_STATUSES);
+        }
+
+        TwitchMessage twitchMessage = messageRepository.findTwitchMessageByUuid(taskStatusDto.getUuid())
+                .orElseThrow(() -> new TaskNotFoundException(taskStatusDto.getUuid()));
+        if (status == Status.ERROR) {
+            log.warn("Panel failed to show task {}: [{}] {}", taskStatusDto.getUuid(),
+                    taskStatusDto.getErrorCode(), taskStatusDto.getErrorMessage());
+        }
+        twitchMessage.setStatus(status);
+        twitchMessage.setCompletedAt(LocalDateTime.now());
     }
 
     @Transactional
