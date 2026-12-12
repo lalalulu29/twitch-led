@@ -1,0 +1,13 @@
+INSERT INTO PROPERTY(key, value, description) VALUES ('ROWS', '64', 'Количество строк в одном модуле матрицы (обычно 32 или 64)');
+INSERT INTO PROPERTY(key, value, description) VALUES ('COLS', '64', 'Количество столбцов в одном модуле матрицы (обычно 32 или 64)');
+INSERT INTO PROPERTY(key, value, description) VALUES ('CHAIN_LENGTH', NULL, 'Число модулей, соединенных последовательно по горизонтали');
+INSERT INTO PROPERTY(key, value, description) VALUES ('PARALLEL', NULL, 'Число параллельных цепочек модулей');
+INSERT INTO PROPERTY(key, value, description) VALUES ('HARDWARE_MAPPING', NULL, 'Аппаратный маппинг для конкретной платы/хаба (например adafruit-hat)');
+INSERT INTO PROPERTY(key, value, description) VALUES ('GPIO_SLOWDOWN', NULL, 'Замедление GPIO для стабильности (целое, 0+)');
+INSERT INTO PROPERTY(key, value, description) VALUES ('BRIGHTNESS', '100', 'Яркость в процентах (1..100)');
+INSERT INTO PROPERTY(key, value, description) VALUES ('PWM_BITS', NULL, 'Глубина PWM (качество/нагрузка, целое > 0)');
+INSERT INTO PROPERTY(key, value, description) VALUES ('LIMIT_REFRESH_RATE_HZ', NULL, 'Ограничение частоты обновления (целое > 0)');
+INSERT INTO PROPERTY(key, value, description) VALUES ('IS_ACTIVE', 'TRUE', 'Активен ли режим стрима');
+INSERT INTO PROPERTY(key, value, description) VALUES ('NEXT_CHECK_DELAY', '10000', 'Ожидание до следующего запроса статуса (в мс)');
+INSERT INTO PROPERTY(key, value, description) VALUES ('IDLE_MOD', 'LOCAL_GIF', 'Что отображать в режиме ожидания');
+INSERT INTO PROPERTY(key, value, description) VALUES ('IDLE_GIF_NAME', 'gif/junimo-stardew.gif', 'Имя файла, что следует выводить в idle mode = GIF');

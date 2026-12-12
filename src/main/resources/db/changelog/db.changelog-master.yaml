@@ -1,0 +1,26 @@
+databaseChangeLog:
+  - include:
+      file: db/changelog/ddl/create-twitch-message.sql
+  - include:
+      file: db/changelog/ddl/create-property.sql
+  - include:
+      file: db/changelog/dml/insert-properies.sql
+  - include:
+      file: db/changelog/ddl/change-twitch-message-user-optional.sql
+  - include:
+      file: db/changelog/dml/insert-system-message-and-periodical-system-message-properties.sql
+  - include:
+      file: db/changelog/ddl/create-twitch-user.sql
+  - include:
+      file: db/changelog/dml/move-users-from-messages-to-users-table.sql
+  - include:
+      file: db/changelog/ddl/add-user-id-to-twitch-message.sql
+  - include:
+      file: db/changelog/dml/move-users-id-from-users-table-to-message-table.sql
+  - include:
+      file: db/changelog/ddl/drop-username-from-message.sql
+  - include:
+      file: db/changelog/dml/remove-SYSTEM_MESSAGE.sql
+  - include:
+      file: db/changelog/dml/remove-property-IS_ACTIVE.sql
+

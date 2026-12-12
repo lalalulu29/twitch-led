@@ -1,0 +1,1 @@
+ALTER TABLE twitch_message DROP COLUMN username;
