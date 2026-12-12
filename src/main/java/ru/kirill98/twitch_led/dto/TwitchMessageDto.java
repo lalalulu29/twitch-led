@@ -26,7 +26,7 @@ public class TwitchMessageDto {
 
     private MessageType type;
 
-    private TwitchMessagePayloadDto payload;
+    private Payload payload;
 
     private Status status;
 

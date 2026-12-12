@@ -1,6 +1,5 @@
 package ru.kirill98.twitch_led.service;
 
-import com.github.twitch4j.TwitchClient;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpEntity;

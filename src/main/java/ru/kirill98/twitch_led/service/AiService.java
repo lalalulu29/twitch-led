@@ -36,7 +36,6 @@ public class AiService {
         return aiManager.callToSubscribe(message);
     }
 
-    //FIXME: Пока нету четкого понимания, что должен возвращать этот метод
     public boolean matValidation(String message) {
         MatValidationResult matValidationResult;
         String result = aiManager.matValidation(message);

@@ -12,7 +12,6 @@ public interface TwitchMessageMapper {
     @Mapping(target = "user", source = "user")
     @Mapping(target = "id", ignore = true)
     TwitchMessage fromDtoToEntity(TwitchMessageDto twitchMessageDto);
-    TwitchMessageDto fromEntityToDto(TwitchMessage twitchMessage);
 
     @Mapping(target = "uuid", source = "uuid")
     @Mapping(target = "type", source = "type")

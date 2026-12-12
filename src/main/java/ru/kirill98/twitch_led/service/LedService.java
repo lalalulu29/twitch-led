@@ -112,19 +112,7 @@ public class LedService {
 
         twitchMessage.setStatus(filterResult ? Status.BLOCKED : Status.APPROVED);
         log.info("message was sent: {}", twitchMessage);
-//        messageRepository.save(twitchMessage);
     }
-
-//    public TwitchMessageDto sendTwitchMessageToMatrix() {
-//        TwitchMessage twitchMessage = messageRepository.findFirstByStatusOrderByCreatedAt(Status.APPROVED)
-//                .orElse(TwitchMessage.builder()
-//                        .payload(new Payload())
-//                        .build());
-//        TwitchMessageDto messageDto = messageMapper.fromEntityToDto(twitchMessage);
-//
-//        log.info("Got first twitch message from DB with status APPROVE: {}", messageDto);
-//        return messageDto;
-//    }
 
     @Transactional
     public TaskDto getFirstReadyToSendTask() {
@@ -140,7 +128,6 @@ public class LedService {
 
         twitchMessage.setStatus(Status.SENT);
         twitchMessage.setAssignedAt(LocalDateTime.now());
-//        messageRepository.save(twitchMessage);
         return taskDto;
     }
 
@@ -151,7 +138,6 @@ public class LedService {
                         MessageFormat.format("Unknown task with uuid {0}", taskStatusDto.getUuid())));
         twitchMessageByUuid.setStatus(taskStatusDto.getStatus());
         twitchMessageByUuid.setCompletedAt(LocalDateTime.now());
-//        messageRepository.save(twitchMessageByUuid);
     }
 
     @Transactional

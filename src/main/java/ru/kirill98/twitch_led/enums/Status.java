@@ -5,7 +5,6 @@ public enum Status {
     APPROVED,
     BLOCKED,
     SENT,
-    GOT,
     DONE,
     ERROR
 }

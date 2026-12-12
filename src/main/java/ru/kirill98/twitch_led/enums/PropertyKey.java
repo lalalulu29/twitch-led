@@ -33,9 +33,6 @@ public enum PropertyKey {
     // Ограничение частоты обновления (целое > 0)
     LIMIT_REFRESH_RATE_HZ(PropertyType.NUMBER),
 
-    // Активен ли режим стрима
-//    IS_ACTIVE(PropertyType.BOOLEAN),
-
     // Ожидание до следующего запроса статуса (в мс)
     NEXT_CHECK_DELAY(PropertyType.NUMBER),
 

@@ -10,6 +10,4 @@ public interface UserMapper {
 
     @Mapping(target = "id", ignore = true)
     User userDtoToUser(UserDto userDto);
-
-    UserDto userToUserDto(User user);
 }

@@ -7,7 +7,5 @@ import ru.kirill98.twitch_led.entity.Property;
 @Mapper(componentModel = "spring")
 public interface PropertyMapper {
 
-    Property fromDtoToEntity(PropertyDto propertyDto);
-
     PropertyDto fromEntityToDto(Property property);
 }
