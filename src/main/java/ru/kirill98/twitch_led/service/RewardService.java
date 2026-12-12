@@ -18,13 +18,7 @@ public class RewardService {
     public void rewardRouter(CustomReward reward, String message, String userLogin, String userId) {
         log.info("routing reward: {}", reward);
         switch (reward) {
-            case LED: {
-                sendMessageToLed(message, userLogin, userId);
-                break;
-            }
-            default: {
-                throw new IllegalArgumentException("Invalid reward: " + reward);
-            }
+            case LED -> sendMessageToLed(message, userLogin, userId);
         }
     }
 

@@ -25,6 +25,7 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Optional;
 
 @Slf4j
 @Component
@@ -110,7 +111,13 @@ public class TwitchBotManager {
 
     private void customRewardRedemptionAddAction() {
         twitchClient.getEventManager().onEvent(CustomRewardRedemptionAddEvent.class, channelRewardEvent -> {
-            CustomReward rewardTitle = CustomReward.valueOf(channelRewardEvent.getReward().getTitle());
+            String title = channelRewardEvent.getReward().getTitle();
+            Optional<CustomReward> reward = CustomReward.fromTitle(title);
+            if (reward.isEmpty()) {
+                log.debug("Skip reward \"{}\": it is not handled by this service", title);
+                return;
+            }
+            CustomReward rewardTitle = reward.get();
             String userName = channelRewardEvent.getUserName();
             String userId = channelRewardEvent.getUserId();
             String userInput = channelRewardEvent.getUserInput(); // если требовался ввод текста
