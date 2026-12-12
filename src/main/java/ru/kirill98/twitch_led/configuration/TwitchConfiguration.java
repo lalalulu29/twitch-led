@@ -11,5 +11,5 @@ public class TwitchConfiguration {
     private String clientId;
     private String accessToken;
     private String refreshToken;
-    private String canalName;
+    private String channelName;
 }

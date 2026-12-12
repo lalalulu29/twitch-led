@@ -7,11 +7,11 @@ import ru.kirill98.twitch_led.service.LedService;
 
 @Component
 @Slf4j
-public class SystemInfoSchedule {
+public class SystemMessageScheduler {
 
     private final LedService ledService;
 
-    public SystemInfoSchedule(LedService ledService) {
+    public SystemMessageScheduler(LedService ledService) {
         this.ledService = ledService;
     }
 

@@ -78,7 +78,7 @@ public class TelegramManager extends AbilityBot {
                 .action(messageContext -> {
                     Long chatId = messageContext.chatId();
                     String message = START_MESSAGE_NOTIFIER.formatted(
-                            displayName(messageContext.user()), twitchConfiguration.getCanalName());
+                            displayName(messageContext.user()), twitchConfiguration.getChannelName());
 
                     silent.execute(SendMessage.builder()
                             .chatId(chatId.toString())
@@ -194,7 +194,7 @@ public class TelegramManager extends AbilityBot {
     }
 
     private String unsupportedUserMessage(User user) {
-        return UNSUPPORTED_USER_NOTIFIER.formatted(displayName(user), twitchConfiguration.getCanalName());
+        return UNSUPPORTED_USER_NOTIFIER.formatted(displayName(user), twitchConfiguration.getChannelName());
     }
 
     private static String displayName(User user) {

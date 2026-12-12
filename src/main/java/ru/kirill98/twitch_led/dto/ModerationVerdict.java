@@ -9,7 +9,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-public class MatValidationResult {
+public class ModerationVerdict {
     private Boolean blocked;
     private String reason;
     private Double confidence;

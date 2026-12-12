@@ -1,4 +1,4 @@
-package ru.kirill98.twitch_led.actuate;
+package ru.kirill98.twitch_led.health;
 
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;

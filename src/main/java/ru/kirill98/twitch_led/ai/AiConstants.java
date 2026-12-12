@@ -61,12 +61,12 @@ public class AiConstants {
             - Output ONLY the final message, no explanations, no quotes, no extra text
             """;
 
-    public static final double MAT_VALIDATION_TEMPERATURE = 0.15;
+    public static final double MODERATION_TEMPERATURE = 0.15;
             // 0.1–0.2 Достаточно детерминированно, но даёт реальный confidence
-    public static final double MAT_VALIDATION_TOP_P = 1.0; // 1.0 Не ограничиваем, temperature уже всё решает
-    public static final int MAT_VALIDATION_TOP_K = 15; // 10–20 Небольшой выбор для адекватного confidence
-    public static final double MAT_VALIDATION_REPEAT_PENALTY = 1.0; // 1.0 Не нужен для классификации
-    public static final String MAT_VALIDATION_PROMPT = """
+    public static final double MODERATION_TOP_P = 1.0; // 1.0 Не ограничиваем, temperature уже всё решает
+    public static final int MODERATION_TOP_K = 15; // 10–20 Небольшой выбор для адекватного confidence
+    public static final double MODERATION_REPEAT_PENALTY = 1.0; // 1.0 Не нужен для классификации
+    public static final String MODERATION_PROMPT = """
             You are a moderation filter for a Twitch stream LED matrix display. Your task is to analyze a chat message and decide whether it should be BLOCKED.
             
             ## Output format

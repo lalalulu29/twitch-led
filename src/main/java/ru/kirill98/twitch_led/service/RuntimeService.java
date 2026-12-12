@@ -34,7 +34,7 @@ public class RuntimeService {
         return RuntimeDto.builder()
                 .active(ledService.isOnline())
                 .nextCheckInMs(propertyService.getPropertyValueByKeyAndConvert(PropertyKey.NEXT_CHECK_DELAY))
-                .idleMode(resolveIdleMode(propertyService.getPropertyValueByKeyAndConvert(PropertyKey.IDLE_MOD)))
+                .idleMode(resolveIdleMode(propertyService.getPropertyValueByKeyAndConvert(PropertyKey.IDLE_MODE)))
                 .idleGifName(propertyService.getPropertyValueByKeyAndConvert(PropertyKey.IDLE_GIF_NAME))
                 .panel(panel)
                 .build();

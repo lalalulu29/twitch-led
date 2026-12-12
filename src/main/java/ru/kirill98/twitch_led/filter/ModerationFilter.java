@@ -5,17 +5,17 @@ import ru.kirill98.twitch_led.dto.TwitchMessageDto;
 import ru.kirill98.twitch_led.service.AiService;
 
 @Component
-public class FilterTextRouter {
+public class ModerationFilter {
 
     private final AiService aiService;
 
-    public FilterTextRouter(AiService aiService) {
+    public ModerationFilter(AiService aiService) {
         this.aiService = aiService;
     }
 
-    public boolean routeMessageToFilter(TwitchMessageDto message) {
+    public boolean isBlocked(TwitchMessageDto message) {
         String textMessage = message.getPayload().getMessage();
 
-        return aiService.matValidation(textMessage);
+        return aiService.moderate(textMessage);
     }
 }

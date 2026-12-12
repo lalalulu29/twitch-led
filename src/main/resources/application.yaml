@@ -30,7 +30,7 @@ twitch:
   client-id: ${TWITCH_CLIENT_ID}
   access-token: ${TWITCH_ACCESS_TOKEN}
   refresh-token: ${TWITCH_REFRESH_TOKEN}
-  canal-name: ${TWITCH_CANAL_NAME}
+  channel-name: ${TWITCH_CHANNEL_NAME}
 
 telegram:
   token: ${TELEGRAM_TOKEN}

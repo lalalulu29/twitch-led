@@ -4,7 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-import ru.kirill98.twitch_led.dto.MatValidationResult;
+import ru.kirill98.twitch_led.dto.ModerationVerdict;
 import ru.kirill98.twitch_led.exception.AiResponseException;
 import ru.kirill98.twitch_led.manager.AiManager;
 
@@ -36,18 +36,18 @@ public class AiService {
         return aiManager.callToSubscribe(message);
     }
 
-    public boolean matValidation(String message) {
-        MatValidationResult matValidationResult;
-        String result = aiManager.matValidation(message);
+    public boolean moderate(String message) {
+        ModerationVerdict moderationVerdict;
+        String result = aiManager.moderate(message);
         log.info("Raw model response: {}", result);
         try {
-            matValidationResult = objectMapper.readValue(result, MatValidationResult.class);
-            log.info("MatValidationResult: {}", matValidationResult);
+            moderationVerdict = objectMapper.readValue(result, ModerationVerdict.class);
+            log.info("ModerationVerdict: {}", moderationVerdict);
         } catch (JsonProcessingException e) {
-            log.error("error parsing MatValidationResult", e);
-            throw new AiResponseException("Cannot parse MatValidationResult: " + e.getMessage());
+            log.error("error parsing ModerationVerdict", e);
+            throw new AiResponseException("Cannot parse ModerationVerdict: " + e.getMessage());
         }
-        return matValidationResult.getBlocked();
+        return moderationVerdict.getBlocked();
     }
 
     public String generateStreamAnnounce(String message) {

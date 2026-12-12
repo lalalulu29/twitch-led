@@ -43,13 +43,13 @@ public class AiManager {
                 AiConstants.CALL_SUBSCRIBE_PROMPT);
     }
 
-    public String matValidation(String message) {
+    public String moderate(String message) {
         return sendMessageWithoutThinking(message,
-                AiConstants.MAT_VALIDATION_TEMPERATURE,
-                AiConstants.MAT_VALIDATION_TOP_P,
-                AiConstants.MAT_VALIDATION_TOP_K,
-                AiConstants.MAT_VALIDATION_REPEAT_PENALTY,
-                AiConstants.MAT_VALIDATION_PROMPT);
+                AiConstants.MODERATION_TEMPERATURE,
+                AiConstants.MODERATION_TOP_P,
+                AiConstants.MODERATION_TOP_K,
+                AiConstants.MODERATION_REPEAT_PENALTY,
+                AiConstants.MODERATION_PROMPT);
     }
 
     public String announceGenerate(String message) {

@@ -49,7 +49,7 @@ public class TwitchBotManager {
 
     @PostConstruct
     private void configureTwitchBot() {
-        String channelName = twitchConfiguration.getCanalName();
+        String channelName = twitchConfiguration.getChannelName();
         OAuth2Credential credential = new OAuth2Credential(
                 "twitch",
                 twitchConfiguration.getAccessToken());
@@ -90,13 +90,13 @@ public class TwitchBotManager {
         );
         twitchClient.getEventSocket().connect();
 
-        twitchClient.getClientHelper().enableStreamEventListener(twitchConfiguration.getCanalName());
+        twitchClient.getClientHelper().enableStreamEventListener(twitchConfiguration.getChannelName());
 
         channelGoLiveAction();
         channelGoOfflineAction();
         customRewardRedemptionAddAction();
 
-        streamStatusActualizer(credential.getAccessToken(), twitchConfiguration.getCanalName());
+        streamStatusActualizer(credential.getAccessToken(), twitchConfiguration.getChannelName());
     }
 
     private void eventSocketSubFailureAction() {
@@ -122,7 +122,7 @@ public class TwitchBotManager {
             String userId = channelRewardEvent.getUserId();
             String userInput = channelRewardEvent.getUserInput(); // если требовался ввод текста
             log.info("Redeemed: {} by {} (input: {})", rewardTitle, userName, userInput);
-            rewardService.rewardRouter(rewardTitle, userInput, userName, userId);
+            rewardService.handleReward(rewardTitle, userInput, userName, userId);
         });
     }
 
@@ -145,7 +145,7 @@ public class TwitchBotManager {
 
             log.info("The stream with title \"{}\" for the category \"{}\" has started!", title, category);
             telegramNotificationService.sendMessageAboutStreamIsStart(title, category,
-                    twitchConfiguration.getCanalName());
+                    twitchConfiguration.getChannelName());
         });
     }
 

@@ -16,10 +16,10 @@ import ru.kirill98.twitch_led.entity.TwitchMessage;
 import ru.kirill98.twitch_led.entity.User;
 import ru.kirill98.twitch_led.enums.MessageType;
 import ru.kirill98.twitch_led.enums.PropertyKey;
-import ru.kirill98.twitch_led.enums.Status;
+import ru.kirill98.twitch_led.enums.MessageStatus;
 import ru.kirill98.twitch_led.exception.InvalidTaskStatusException;
 import ru.kirill98.twitch_led.exception.TaskNotFoundException;
-import ru.kirill98.twitch_led.filter.FilterTextRouter;
+import ru.kirill98.twitch_led.filter.ModerationFilter;
 import ru.kirill98.twitch_led.mapping.TwitchMessageMapper;
 import ru.kirill98.twitch_led.mapping.UserMapper;
 import ru.kirill98.twitch_led.repository.TwitchMessageRepository;
@@ -41,7 +41,7 @@ public class LedService {
     private final UserRepository userRepository;
     private final TwitchMessageMapper messageMapper;
     private final UserMapper userMapper;
-    private final FilterTextRouter filterTextRouter;
+    private final ModerationFilter moderationFilter;
     private final PropertyService propertyService;
     private final AiService aiService;
     private final TransactionTemplate transactionTemplate;
@@ -67,14 +67,14 @@ public class LedService {
     private String channelName;
 
     private static final int TIME_TO_SEND_MESSAGE = 10;
-    private static final Set<Status> TASK_RESULT_STATUSES = Set.of(Status.DONE, Status.ERROR);
+    private static final Set<MessageStatus> TASK_RESULT_STATUSES = Set.of(MessageStatus.DONE, MessageStatus.ERROR);
 
 
     public LedService(TwitchMessageRepository messageRepository,
                       UserRepository userRepository,
                       TwitchMessageMapper messageMapper,
                       UserMapper userMapper,
-                      FilterTextRouter filterTextRouter,
+                      ModerationFilter moderationFilter,
                       PropertyService propertyService,
                       AiService aiService,
                       TransactionTemplate transactionTemplate) {
@@ -82,7 +82,7 @@ public class LedService {
         this.userRepository = userRepository;
         this.messageMapper = messageMapper;
         this.userMapper = userMapper;
-        this.filterTextRouter = filterTextRouter;
+        this.moderationFilter = moderationFilter;
         this.propertyService = propertyService;
         this.aiService = aiService;
         this.transactionTemplate = transactionTemplate;
@@ -99,7 +99,7 @@ public class LedService {
      * resulting status is written in a second short transaction. If moderation fails the message
      * gets the ERROR status and is never shown on the panel (fail-closed).
      */
-    public void routeNewMessage(String message, String username, String userId) {
+    public void handleViewerMessage(String message, String username, String userId) {
         TwitchMessageDto twitchMessageDto = TwitchMessageDto.builder()
                 .user(UserDto.builder()
                         .userId(userId)
@@ -107,12 +107,12 @@ public class LedService {
                         .build())
                 .type(MessageType.TEXT)
                 .payload(CommandUtil.getPayloadFromMessage(message))
-                .status(Status.CREATED)
+                .status(MessageStatus.CREATED)
                 .build();
 
         Long messageId = transactionTemplate.execute(transactionStatus -> saveNewMessage(twitchMessageDto));
 
-        Status moderationStatus = moderate(twitchMessageDto);
+        MessageStatus moderationStatus = moderate(twitchMessageDto);
 
         transactionTemplate.executeWithoutResult(transactionStatus ->
                 messageRepository.findById(messageId)
@@ -135,20 +135,20 @@ public class LedService {
         return messageRepository.save(twitchMessage).getId();
     }
 
-    private Status moderate(TwitchMessageDto twitchMessageDto) {
+    private MessageStatus moderate(TwitchMessageDto twitchMessageDto) {
         try {
-            return filterTextRouter.routeMessageToFilter(twitchMessageDto) ? Status.BLOCKED : Status.APPROVED;
+            return moderationFilter.isBlocked(twitchMessageDto) ? MessageStatus.BLOCKED : MessageStatus.APPROVED;
         } catch (RuntimeException e) {
             log.error("Moderation failed for message {}, it will not be shown", twitchMessageDto.getUuid(), e);
-            return Status.ERROR;
+            return MessageStatus.ERROR;
         }
     }
 
     @Transactional
     public Optional<TaskDto> getFirstReadyToSendTask() {
-        return messageRepository.findFirstByStatusOrderByCreatedAt(Status.APPROVED)
+        return messageRepository.findFirstByStatusOrderByCreatedAt(MessageStatus.APPROVED)
                 .map(twitchMessage -> {
-                    twitchMessage.setStatus(Status.SENT);
+                    twitchMessage.setStatus(MessageStatus.SENT);
                     twitchMessage.setAssignedAt(LocalDateTime.now());
                     return messageMapper.fromTwitchMessageToTaskDto(twitchMessage);
                 });
@@ -163,7 +163,7 @@ public class LedService {
         if (taskStatusDto.getUuid() == null) {
             throw new InvalidTaskStatusException("Task uuid is required");
         }
-        Status status = taskStatusDto.getStatus();
+        MessageStatus status = taskStatusDto.getStatus();
         if (status == null || !TASK_RESULT_STATUSES.contains(status)) {
             throw new InvalidTaskStatusException(
                     "Unsupported task status " + status + ", expected one of " + TASK_RESULT_STATUSES);
@@ -171,7 +171,7 @@ public class LedService {
 
         TwitchMessage twitchMessage = messageRepository.findTwitchMessageByUuid(taskStatusDto.getUuid())
                 .orElseThrow(() -> new TaskNotFoundException(taskStatusDto.getUuid()));
-        if (status == Status.ERROR) {
+        if (status == MessageStatus.ERROR) {
             log.warn("Panel failed to show task {}: [{}] {}", taskStatusDto.getUuid(),
                     taskStatusDto.getErrorCode(), taskStatusDto.getErrorMessage());
         }
@@ -187,13 +187,13 @@ public class LedService {
         }
 
         LocalDateTime now = LocalDateTime.now();
-        if (messageRepository.existsByTypeAndStatusIn(MessageType.SYSTEM, List.of(Status.APPROVED, Status.SENT))) {
+        if (messageRepository.existsByTypeAndStatusIn(MessageType.SYSTEM, List.of(MessageStatus.APPROVED, MessageStatus.SENT))) {
             log.info("Approved or Sent system message was generate but not DONE yet, skip system message at {}", now);
             return;
         }
 
         TwitchMessage lastDoneSystemMessage =
-                messageRepository.findFirstByStatusAndTypeOrderByCreatedAtDesc(Status.DONE, MessageType.SYSTEM)
+                messageRepository.findFirstByStatusAndTypeOrderByCreatedAtDesc(MessageStatus.DONE, MessageType.SYSTEM)
                         .orElse(null);
 
         log.info("Last system message: {}", lastDoneSystemMessage);
@@ -214,7 +214,7 @@ public class LedService {
             log.info("Creating system message");
             TwitchMessage newTwitchMessage = TwitchMessage.builder()
                     .uuid(UUID.randomUUID())
-                    .status(Status.APPROVED)
+                    .status(MessageStatus.APPROVED)
                     .type(MessageType.SYSTEM)
                     .payload(Payload.builder()
                             .message(systemMessage)

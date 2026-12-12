@@ -22,7 +22,7 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 import ru.kirill98.twitch_led.dto.Payload;
 import ru.kirill98.twitch_led.enums.MessageType;
-import ru.kirill98.twitch_led.enums.Status;
+import ru.kirill98.twitch_led.enums.MessageStatus;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -60,7 +60,7 @@ public class TwitchMessage {
 
     @Column(name = "status", nullable = false)
     @Enumerated(EnumType.STRING)
-    private Status status;
+    private MessageStatus status;
 
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;

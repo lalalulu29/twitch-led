@@ -32,7 +32,7 @@ public class TaskController {
     }
 
     @PostMapping("/status")
-    public ResponseEntity<Void> getTaskStatus(HttpServletRequest request, @RequestBody TaskStatusDto taskStatusDto) {
+    public ResponseEntity<Void> reportTaskStatus(HttpServletRequest request, @RequestBody TaskStatusDto taskStatusDto) {
         log.info("Got request with task status from next ip: {}", request.getRemoteAddr());
         log.info("With next task status response: {}", taskStatusDto);
         messageService.completeTask(taskStatusDto);

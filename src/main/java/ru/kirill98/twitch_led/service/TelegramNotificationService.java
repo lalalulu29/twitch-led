@@ -100,10 +100,10 @@ public class TelegramNotificationService {
                 Stream URL: https://www.twitch.tv/{1}
                 Write the announcement now.
                 """;
-        String streamUrl = TWITCH_URL + twitchConfiguration.getCanalName();
+        String streamUrl = TWITCH_URL + twitchConfiguration.getChannelName();
         String announceMessageFromAi =
                 aiService.generateStreamAnnounce(MessageFormat.format(announceGenerateUserTemplate, announceMessage,
-                        twitchConfiguration.getCanalName()))
+                        twitchConfiguration.getChannelName()))
                         // the prompt asks the model to leave this placeholder in the link
                         .replace(STREAM_URL_PLACEHOLDER, streamUrl);
 
@@ -115,7 +115,7 @@ public class TelegramNotificationService {
 
         return MessageFormat.format(readyToSendToTelegramStreamAnnouncementTemplate,
                 announceMessageFromAi,
-                twitchConfiguration.getCanalName());
+                twitchConfiguration.getChannelName());
     }
 
     private IgdbGameInfo findGameInfo(String gameName) {

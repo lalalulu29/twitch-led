@@ -7,7 +7,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
 import ru.kirill98.twitch_led.enums.MessageType;
-import ru.kirill98.twitch_led.enums.Status;
+import ru.kirill98.twitch_led.enums.MessageStatus;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -28,7 +28,7 @@ public class TwitchMessageDto {
 
     private Payload payload;
 
-    private Status status;
+    private MessageStatus status;
 
     @Builder.Default
     @JsonProperty("created_at")

@@ -37,7 +37,7 @@ public enum PropertyKey {
     NEXT_CHECK_DELAY(PropertyType.NUMBER),
 
     // Что отображать в режиме ожидания
-    IDLE_MOD(PropertyType.STRING),
+    IDLE_MODE(PropertyType.STRING),
 
     // Имя файла, что следует выводить в idle mode = GIF
     IDLE_GIF_NAME(PropertyType.STRING),

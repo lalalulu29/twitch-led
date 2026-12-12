@@ -23,4 +23,5 @@ databaseChangeLog:
       file: db/changelog/dml/remove-SYSTEM_MESSAGE.sql
   - include:
       file: db/changelog/dml/remove-property-IS_ACTIVE.sql
-
+  - include:
+      file: db/changelog/dml/rename-property-IDLE_MOD-to-IDLE_MODE.sql

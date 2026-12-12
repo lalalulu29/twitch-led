@@ -15,7 +15,7 @@ public class RewardService {
         this.ledService = ledService;
     }
 
-    public void rewardRouter(CustomReward reward, String message, String userLogin, String userId) {
+    public void handleReward(CustomReward reward, String message, String userLogin, String userId) {
         log.info("routing reward: {}", reward);
         switch (reward) {
             case LED -> sendMessageToLed(message, userLogin, userId);
@@ -24,6 +24,6 @@ public class RewardService {
 
     private void sendMessageToLed(String message, String userLogin, String userId) {
         log.info("preparing reward to send: {}", message);
-        ledService.routeNewMessage(message, userLogin, userId);
+        ledService.handleViewerMessage(message, userLogin, userId);
     }
 }
