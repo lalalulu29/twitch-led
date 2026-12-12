@@ -26,6 +26,7 @@ import ru.kirill98.twitch_led.util.CommandUtil;
 import java.text.MessageFormat;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -148,18 +149,14 @@ public class LedService {
         }
 
         LocalDateTime now = LocalDateTime.now();
+        if (messageRepository.existsByTypeAndStatusIn(MessageType.SYSTEM, List.of(Status.APPROVED, Status.SENT))) {
+            log.info("Approved or Sent system message was generate but not DONE yet, skip system message at {}", now);
+            return;
+        }
+
         TwitchMessage lastDoneSystemMessage =
                 messageRepository.findFirstByStatusAndTypeOrderByCreatedAtDesc(Status.DONE, MessageType.SYSTEM)
                         .orElse(null);
-        TwitchMessage lastApprovedSystemMessage =
-                messageRepository.findFirstByStatusAndTypeOrderByCreatedAtDesc(Status.APPROVED, MessageType.SYSTEM)
-                        .orElse(null);
-        TwitchMessage lastSentSystemMessage =
-                messageRepository.findFirstByStatusAndTypeOrderByCreatedAtDesc(Status.SENT, MessageType.SYSTEM)
-                        .orElse(null);
-        if (lastApprovedSystemMessage != null || lastSentSystemMessage != null) {
-            log.info("Approved or Sent system message was generate but not DONE yet, skip system message at {}", now);
-        }
 
         log.info("Last system message: {}", lastDoneSystemMessage);
         int oftenSendSystemMessage =

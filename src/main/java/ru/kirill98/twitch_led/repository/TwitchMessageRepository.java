@@ -6,6 +6,7 @@ import ru.kirill98.twitch_led.entity.TwitchMessage;
 import ru.kirill98.twitch_led.enums.MessageType;
 import ru.kirill98.twitch_led.enums.Status;
 
+import java.util.Collection;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -17,4 +18,6 @@ public interface TwitchMessageRepository extends JpaRepository<TwitchMessage, Lo
     Optional<TwitchMessage> findFirstByStatusOrderByCreatedAt(Status status);
 
     Optional<TwitchMessage> findFirstByStatusAndTypeOrderByCreatedAtDesc(Status status, MessageType messageType);
+
+    boolean existsByTypeAndStatusIn(MessageType type, Collection<Status> statuses);
 }
