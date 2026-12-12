@@ -33,18 +33,44 @@ public class AiService {
         return aiManager.callToSubscribe(message);
     }
 
+    /**
+     * Asks the LLM whether a viewer message must be blocked.
+     *
+     * @return true if the message must not be shown on the panel
+     * @throws AiResponseException if the model answer is not a valid verdict
+     */
     public boolean moderate(String message) {
-        ModerationVerdict moderationVerdict;
-        String result = aiManager.moderate(message);
-        log.debug("Raw moderation answer: {}", result);
-        try {
-            moderationVerdict = objectMapper.readValue(result, ModerationVerdict.class);
-            log.debug("Moderation verdict: {}", moderationVerdict);
-        } catch (JsonProcessingException e) {
-            log.error("error parsing ModerationVerdict", e);
-            throw new AiResponseException("Cannot parse ModerationVerdict: " + e.getMessage());
+        String answer = aiManager.moderate(message);
+        log.debug("Raw moderation answer: {}", answer);
+        ModerationVerdict verdict = parseVerdict(answer);
+        log.debug("Moderation verdict: {}", verdict);
+        return verdict.getBlocked();
+    }
+
+    /**
+     * Parses the JSON verdict. Small models sometimes wrap the JSON in extra text or
+     * a markdown code block, so the outermost JSON object is extracted first.
+     */
+    ModerationVerdict parseVerdict(String answer) {
+        if (answer == null) {
+            throw new AiResponseException("Moderation answer is empty");
         }
-        return moderationVerdict.getBlocked();
+        int start = answer.indexOf('{');
+        int end = answer.lastIndexOf('}');
+        if (start < 0 || end < start) {
+            throw new AiResponseException("Moderation answer contains no JSON object: " + answer);
+        }
+
+        ModerationVerdict verdict;
+        try {
+            verdict = objectMapper.readValue(answer.substring(start, end + 1), ModerationVerdict.class);
+        } catch (JsonProcessingException e) {
+            throw new AiResponseException("Cannot parse moderation verdict: " + answer, e);
+        }
+        if (verdict.getBlocked() == null) {
+            throw new AiResponseException("Moderation verdict has no \"blocked\" field: " + answer);
+        }
+        return verdict;
     }
 
     public String generateStreamAnnounce(String message) {
