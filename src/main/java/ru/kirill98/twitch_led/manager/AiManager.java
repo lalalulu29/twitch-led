@@ -1,16 +1,19 @@
 package ru.kirill98.twitch_led.manager;
 
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang.StringUtils;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.converter.ThinkingTagCleaner;
 import org.springframework.ai.ollama.api.OllamaChatOptions;
 import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
 import ru.kirill98.twitch_led.ai.AiConstants;
+import ru.kirill98.twitch_led.exception.AiResponseException;
 
 @Component
 @Slf4j
 public class AiManager {
+
+    private static final int MAX_ATTEMPTS = 3;
 
     private final ChatClient chatClient;
 
@@ -75,23 +78,26 @@ public class AiManager {
     }
 
     private String sendMessageWithThinking(String message, double temperature, double topP, int topK, double repeatPenalty, String prompt) {
-        String content = chatClient.prompt()
-                .user(message)
-                .options(OllamaChatOptions.builder()
-                        .temperature(temperature)
-                        .topP(topP)
-                        .topK(topK)
-                        .repeatPenalty(repeatPenalty)
-                        .enableThinking())
-                .system(prompt)
-                .call()
-                .content();
-        log.info("Got raw message {}", content);
+        for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+            String content = chatClient.prompt()
+                    .user(message)
+                    .options(OllamaChatOptions.builder()
+                            .temperature(temperature)
+                            .topP(topP)
+                            .topK(topK)
+                            .repeatPenalty(repeatPenalty)
+                            .enableThinking())
+                    .system(prompt)
+                    .call()
+                    .content();
+            log.info("Got raw message {}", content);
 
-        if (StringUtils.isEmpty(content)) {
-            log.info("Got empty message. Trying generate new answer again.");
-            sendMessageWithThinking(message, temperature, topP, topK, repeatPenalty, prompt);
+            String cleaned = content == null ? null : thinkingTagCleaner.clean(content);
+            if (StringUtils.hasText(cleaned)) {
+                return cleaned;
+            }
+            log.warn("Model returned an empty answer (attempt {} of {})", attempt, MAX_ATTEMPTS);
         }
-        return thinkingTagCleaner.clean(content);
+        throw new AiResponseException("Model returned an empty answer " + MAX_ATTEMPTS + " times in a row");
     }
 }
