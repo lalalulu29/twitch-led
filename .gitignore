@@ -1,6 +1,5 @@
 HELP.md
 /target/
-.mvn/*
 !**/src/main/**/target/
 !**/src/test/**/target/
 
@@ -32,7 +31,6 @@ build/
 ### VS Code ###
 .vscode/
 
-mvnw*
 /.gitattributes
 
 ### .env file ###
