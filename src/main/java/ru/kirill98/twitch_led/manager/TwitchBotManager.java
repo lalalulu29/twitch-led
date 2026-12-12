@@ -21,7 +21,9 @@ import ru.kirill98.twitch_led.service.LedService;
 import ru.kirill98.twitch_led.service.RewardService;
 import ru.kirill98.twitch_led.service.TelegramNotificationService;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 
 @Slf4j
@@ -130,7 +132,7 @@ public class TwitchBotManager {
             String title = channelGoLiveEvent.getStream().getTitle();
 
             ledService.setOnline(true);
-            ledService.setStartTime(LocalDateTime.now());
+            ledService.setStartTime(toLocalStartTime(channelGoLiveEvent.getStream()));
             ledService.setStreamCategory(category);
             ledService.setStreamTitle(title);
 
@@ -164,6 +166,18 @@ public class TwitchBotManager {
         ledService.setChannelName(channelName);
         ledService.setStreamCategory(stream.getGameName());
         ledService.setStreamTitle(stream.getTitle());
-        ledService.setStartTime(LocalDateTime.now());
+        ledService.setStartTime(toLocalStartTime(stream));
+    }
+
+    /**
+     * Twitch reports the real stream start time; using it keeps the "N minutes after start"
+     * logic correct after an application restart in the middle of a stream.
+     */
+    private static LocalDateTime toLocalStartTime(Stream stream) {
+        Instant startedAt = stream.getStartedAtInstant();
+        if (startedAt == null) {
+            return LocalDateTime.now();
+        }
+        return LocalDateTime.ofInstant(startedAt, ZoneId.systemDefault());
     }
 }
