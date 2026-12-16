@@ -1,0 +1,182 @@
+package ru.kirill98.twitch_led.manager;
+
+import com.github.philippheuer.credentialmanager.domain.OAuth2Credential;
+import com.github.twitch4j.TwitchClient;
+import com.github.twitch4j.TwitchClientBuilder;
+import com.github.twitch4j.events.ChannelGoLiveEvent;
+import com.github.twitch4j.events.ChannelGoOfflineEvent;
+import com.github.twitch4j.eventsub.condition.ChannelPointsCustomRewardRedemptionAddCondition;
+import com.github.twitch4j.eventsub.events.CustomRewardRedemptionAddEvent;
+import com.github.twitch4j.eventsub.socket.events.EventSocketSubscriptionFailureEvent;
+import com.github.twitch4j.eventsub.socket.events.EventSocketSubscriptionSuccessEvent;
+import com.github.twitch4j.eventsub.subscriptions.SubscriptionTypes;
+import com.github.twitch4j.helix.domain.Stream;
+import com.github.twitch4j.helix.domain.StreamList;
+import jakarta.annotation.PreDestroy;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
+import ru.kirill98.twitch_led.configuration.TwitchConfiguration;
+import ru.kirill98.twitch_led.enums.CustomReward;
+import ru.kirill98.twitch_led.service.RewardService;
+import ru.kirill98.twitch_led.service.StreamStateService;
+import ru.kirill98.twitch_led.service.TelegramNotificationService;
+
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.List;
+import java.util.Optional;
+
+@Slf4j
+@Component
+@RequiredArgsConstructor
+public class TwitchBotManager {
+
+    private final TwitchConfiguration twitchConfiguration;
+    private final TelegramNotificationService telegramNotificationService;
+    private final StreamStateService streamStateService;
+    private final RewardService rewardService;
+
+    private TwitchClient twitchClient;
+
+    /**
+     * Connects to Twitch and subscribes to channel events. Called once on application
+     * startup by an ApplicationRunner, not while the bean is being created.
+     */
+    public void start() {
+        String channelName = twitchConfiguration.getChannelName();
+        OAuth2Credential credential = new OAuth2Credential(
+                "twitch",
+                twitchConfiguration.getAccessToken());
+        credential.setRefreshToken(twitchConfiguration.getRefreshToken());
+
+        twitchClient = TwitchClientBuilder.builder()
+                .withClientId(twitchConfiguration.getClientId())
+                .withDefaultAuthToken(credential)
+                .withEnableHelix(true)
+                .withEnableEventSocket(true)
+                .build();
+
+        String broadcasterUserId = twitchClient.getHelix()
+                .getUsers(credential.getAccessToken(), null, List.of(channelName))
+                .execute()
+                .getUsers()
+                .stream()
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("Twitch channel not found: " + channelName))
+                .getId();
+
+        eventSocketSubSuccessAction();
+        eventSocketSubFailureAction();
+
+        ChannelPointsCustomRewardRedemptionAddCondition redemptionCondition =
+                ChannelPointsCustomRewardRedemptionAddCondition.builder()
+                        .broadcasterUserId(broadcasterUserId)
+                        .build();
+
+        twitchClient.getEventSocket().register(
+                SubscriptionTypes.CHANNEL_POINTS_CUSTOM_REWARD_REDEMPTION_ADD,
+                redemptionCondition
+        );
+        twitchClient.getEventSocket().connect();
+
+        twitchClient.getClientHelper().enableStreamEventListener(channelName);
+
+        channelGoLiveAction();
+        channelGoOfflineAction();
+        customRewardRedemptionAddAction();
+
+        streamStatusActualizer(credential.getAccessToken(), channelName);
+    }
+
+    @PreDestroy
+    public void stop() {
+        if (twitchClient != null) {
+            twitchClient.close();
+        }
+    }
+
+    private void eventSocketSubFailureAction() {
+        twitchClient.getEventManager().onEvent(EventSocketSubscriptionFailureEvent.class, event ->
+                log.warn("EventSub subscription failed: {}", event.getSubscription().getRawType(), event.getError()));
+    }
+
+    private void eventSocketSubSuccessAction() {
+        twitchClient.getEventManager().onEvent(EventSocketSubscriptionSuccessEvent.class, event ->
+                log.info("EventSub subscription registered: {}", event.getSubscription().getRawType()));
+    }
+
+    private void customRewardRedemptionAddAction() {
+        twitchClient.getEventManager().onEvent(CustomRewardRedemptionAddEvent.class, channelRewardEvent -> {
+            String title = channelRewardEvent.getReward().getTitle();
+            Optional<CustomReward> reward = CustomReward.fromTitle(title);
+            if (reward.isEmpty()) {
+                log.debug("Skip reward \"{}\": it is not handled by this service", title);
+                return;
+            }
+            CustomReward rewardTitle = reward.get();
+            String userName = channelRewardEvent.getUserName();
+            String userId = channelRewardEvent.getUserId();
+            String userInput = channelRewardEvent.getUserInput();
+            log.info("Redeemed: {} by {} (input: {})", rewardTitle, userName, userInput);
+            rewardService.handleReward(rewardTitle, userInput, userName, userId);
+        });
+    }
+
+    private void channelGoOfflineAction() {
+        twitchClient.getEventManager().onEvent(ChannelGoOfflineEvent.class, channelGoOfflineEvent -> {
+            streamStateService.markOffline(twitchConfiguration.getChannelName());
+            log.info("The stream is offline");
+        });
+    }
+
+    private void channelGoLiveAction() {
+        twitchClient.getEventManager().onEvent(ChannelGoLiveEvent.class, channelGoLiveEvent -> {
+            String category = channelGoLiveEvent.getStream().getGameName();
+            String title = channelGoLiveEvent.getStream().getTitle();
+
+            streamStateService.markOnline(twitchConfiguration.getChannelName(), title, category,
+                    toLocalStartTime(channelGoLiveEvent.getStream()));
+
+            log.info("The stream \"{}\" in category \"{}\" has started", title, category);
+            telegramNotificationService.sendMessageAboutStreamIsStart(title, category,
+                    twitchConfiguration.getChannelName());
+        });
+    }
+
+    private void streamStatusActualizer(String accessToken, String channelName) {
+        // Restore the stream state on startup: the go-live event is missed if the stream is already running
+        StreamList myStream = twitchClient.getHelix().getStreams(
+                        accessToken,
+                        null, null,   // after/before: no pagination needed
+                        1,            // limit
+                        null, null,   // gameIds, languages
+                        null,         // userIds
+                        List.of(channelName))  // userLogins
+                .execute();
+
+        if (myStream.getStreams().isEmpty()) {
+            log.info("Stream is offline");
+            streamStateService.markOffline(channelName);
+            return;
+        }
+
+        Stream stream = myStream.getStreams().getFirst();
+        log.info("Stream is online: \"{}\" ({})", stream.getTitle(), stream.getGameName());
+
+        streamStateService.markOnline(channelName, stream.getTitle(), stream.getGameName(), toLocalStartTime(stream));
+    }
+
+    /**
+     * Twitch reports the real stream start time; using it keeps the "N minutes after start"
+     * logic correct after an application restart in the middle of a stream.
+     */
+    private static LocalDateTime toLocalStartTime(Stream stream) {
+        Instant startedAt = stream.getStartedAtInstant();
+        if (startedAt == null) {
+            return LocalDateTime.now();
+        }
+        return LocalDateTime.ofInstant(startedAt, ZoneId.systemDefault());
+    }
+}

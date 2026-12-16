@@ -1,0 +1,33 @@
+# Local infrastructure for twitch-led.
+#   docker compose up -d                      # PostgreSQL only
+#   docker compose --profile ollama up -d     # PostgreSQL + Ollama in a container
+# Then pull the model once: docker compose exec ollama ollama pull qwen3.5:9b
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: twitch_led
+      POSTGRES_USER: twitch_led
+      POSTGRES_PASSWORD: twitch_led
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U twitch_led -d twitch_led" ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Optional: a native Ollama install is usually faster (GPU / Apple Silicon).
+  ollama:
+    image: ollama/ollama
+    profiles: [ ollama ]
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama-data:/root/.ollama
+
+volumes:
+  postgres-data:
+  ollama-data:

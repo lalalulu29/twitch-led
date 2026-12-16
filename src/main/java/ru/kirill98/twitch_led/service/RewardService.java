@@ -1,0 +1,25 @@
+package ru.kirill98.twitch_led.service;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import ru.kirill98.twitch_led.enums.CustomReward;
+
+@Service
+@Slf4j
+@RequiredArgsConstructor
+public class RewardService {
+
+    private final LedService ledService;
+
+    public void handleReward(CustomReward reward, String message, String userLogin, String userId) {
+        log.debug("Handling reward {}", reward);
+        switch (reward) {
+            case LED -> sendMessageToLed(message, userLogin, userId);
+        }
+    }
+
+    private void sendMessageToLed(String message, String userLogin, String userId) {
+        ledService.handleViewerMessage(message, userLogin, userId);
+    }
+}
